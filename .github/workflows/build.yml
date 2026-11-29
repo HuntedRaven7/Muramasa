@@ -39,6 +39,10 @@ jobs:
     timeout-minutes: 360
     env:
       PODMAN: "sudo podman"
+      # Bump to abandon a complete-cache namespace. v2 drops the tag that a
+      # pre-0ed4f53 timed-out build published as complete; pulls now fall
+      # through to the rolling partial snapshots instead of that stale CAS.
+      BST_CACHE_SCHEMA: v2
     permissions:
       contents: read
       packages: write
@@ -81,7 +85,7 @@ jobs:
 
       - name: Cache key
         run: |
-          echo "BST_CACHE_KEY=bst-${{ runner.os }}-${{ matrix.flavor.name }}-${{ hashFiles('project.conf', 'include/versions.yml', 'elements/freedesktop-sdk.bst') }}" >> "$GITHUB_ENV"
+          echo "BST_CACHE_KEY=bst-${{ runner.os }}-${{ matrix.flavor.name }}-${BST_CACHE_SCHEMA}-${{ hashFiles('project.conf', 'include/versions.yml', 'elements/freedesktop-sdk.bst') }}" >> "$GITHUB_ENV"
           echo "BST_CACHE_LATEST_KEY=bst-${{ runner.os }}-${{ matrix.flavor.name }}-partial" >> "$GITHUB_ENV"
           echo "BST_CACHE_FALLBACK_KEY=bst-${{ runner.os }}-${{ matrix.flavor.name }}-partial-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_ENV"
           echo "BST_CACHE_REF=ghcr.io/${{ env.IMAGE_OWNER }}/muramasa-cache" >> "$GITHUB_ENV"

@@ -31,15 +31,24 @@ step the CAS stays empty and every build starts from scratch.
 
 ## Key scheme
 
-`BST_CACHE_KEY` is derived from the graph definitions and is written only by a
-build that finishes inside the soft budget. Timed-out checkpoints count as
-incomplete, even though their build step exits 0. Incomplete builds publish two
-other tags:
+`BST_CACHE_KEY` is derived from `BST_CACHE_SCHEMA` and the graph definitions,
+and is written only by a build that finishes inside the soft budget. Timed-out
+checkpoints count as incomplete, even though their build step exits 0.
+Incomplete builds publish two other tags:
 `BST_CACHE_FALLBACK_KEY`, an immutable snapshot named for the run and attempt,
 and `BST_CACHE_LATEST_KEY`, a rolling pointer to the newest snapshot. Pull
 tries the exact key, then the rolling pointer, then this run's snapshot, so a
 long build converges across attempts without a partial cache ever claiming to
 be complete.
+
+A complete archive carries a `.bst-cache-complete` marker in its cache
+directory. The push path writes that marker only when `BST_CACHE_KEY` is set,
+and the restore path refuses a complete-key archive that lacks it. A partial
+snapshot never has the marker, so even a workflow bug that publishes a
+checkpoint under the complete tag cannot poison later builds. Bumping
+`BST_CACHE_SCHEMA` retires an entire complete namespace in one step: v2 drops
+the tag that a pre-`0ed4f53` timed-out build published as complete, which made
+later runs restore an incomplete CAS and time out again.
 
 The build has a 270-minute soft budget inside the 360-minute job limit. A
 `timeout` exit of 124 is treated as a checkpoint: the normal cache-save step

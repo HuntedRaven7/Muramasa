@@ -6,6 +6,11 @@
 #   BST_CACHE_FALLBACK_KEY immutable snapshot for this run/attempt (partial)
 #   BST_CACHE_LATEST_KEY   rolling pointer to the newest partial snapshot
 #
+# Only a complete publish writes .bst-cache-complete into the cache directory.
+# Restore refuses a complete-key archive without that marker, so a timed-out
+# checkpoint can never be mistaken for a complete cache even if a workflow bug
+# publishes it under the complete tag.
+#
 # Sources live in GitHub Actions cache, not in the CAS archive. A failed build
 # never publishes a complete key; it publishes an immutable snapshot plus the
 # rolling pointer. Pull tries exact, newest partial, then this run's snapshot.
@@ -14,6 +19,9 @@ set -euo pipefail
 CACHE_DIR="${HOME}/.cache/buildstream"
 # oras rejects absolute file paths, so keep the archive relative to the workspace.
 CACHE_ARCHIVE="buildstream-cache.tar.zst"
+# Present only in archives published with BST_CACHE_KEY set, i.e. by a build
+# that finished inside the soft budget. A partial snapshot must not carry it.
+COMPLETE_MARKER=".bst-cache-complete"
 ACTION="${1:-}"
 
 : "${BST_CACHE_REF:?BST_CACHE_REF must be set}"
@@ -28,7 +36,8 @@ restore_cache() {
   # failure is diagnosable in CI logs instead of looking like a missing tag.
   downloaded=0
   for attempt in 1 2 3; do
-    rm -f "$archive_path"
+    # The marker must come from the archive, not from an earlier restore.
+    rm -f "$archive_path" "${CACHE_DIR}/${COMPLETE_MARKER}"
     echo "Pulling ${BST_CACHE_REF}:${key} (attempt ${attempt})"
     if oras pull "${BST_CACHE_REF}:${key}" --output "$CACHE_DIR"; then
       downloaded=1
@@ -54,6 +63,18 @@ restore_cache() {
     return 1
   fi
   rm -f "$archive_path"
+  if [ "$key" = "${BST_CACHE_KEY:-}" ]; then
+    if [ ! -f "${CACHE_DIR}/${COMPLETE_MARKER}" ]; then
+      echo "Cache artifact ${key} has no ${COMPLETE_MARKER}; not trusting it as complete" >&2
+      # Do not leave an untrusted CAS behind for the next key to build on.
+      rm -rf "$CACHE_DIR"
+      mkdir -p "$CACHE_DIR"
+      return 1
+    fi
+  else
+    # A partial snapshot must never inherit a marker from an earlier restore.
+    rm -f "${CACHE_DIR}/${COMPLETE_MARKER}"
+  fi
   echo "Restored cache from ${key}"
 }
 
@@ -93,8 +114,10 @@ case "$ACTION" in
 
     if [ -n "${BST_CACHE_KEY:-}" ]; then
       keys=("$BST_CACHE_KEY")
+      complete=1
     else
       keys=()
+      complete=0
       [ -n "${BST_CACHE_FALLBACK_KEY:-}" ] && keys+=("$BST_CACHE_FALLBACK_KEY")
       [ -n "${BST_CACHE_LATEST_KEY:-}" ] && keys+=("$BST_CACHE_LATEST_KEY")
     fi
@@ -102,6 +125,14 @@ case "$ACTION" in
       echo "No cache key configured; skipping cache push"
       exit 0
     fi
+
+    if [ "$complete" -eq 1 ]; then
+      : > "${CACHE_DIR}/${COMPLETE_MARKER}"
+    else
+      rm -f "${CACHE_DIR}/${COMPLETE_MARKER}"
+    fi
+    # Clean up the marker and the local archive even if a push fails.
+    trap 'rm -f "${CACHE_DIR}/${COMPLETE_MARKER}" "${CACHE_ARCHIVE}"' EXIT
 
     echo "${GH_TOKEN}" | oras login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
     echo "Cache source: ${CACHE_DIR} ($(du -sh "${CACHE_DIR}" | cut -f1))"
