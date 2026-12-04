@@ -3,6 +3,7 @@ description: intltool, needed by firewalld's autotools build.
 
 build-depends:
 - core/sandbox-tools.bst
+- freedesktop-sdk.bst:bootstrap/make.bst
 - freedesktop-sdk.bst:components/gettext.bst
 - freedesktop-sdk.bst:components/perl.bst
 - freedesktop-sdk.bst:components/perl-xml-parser.bst
