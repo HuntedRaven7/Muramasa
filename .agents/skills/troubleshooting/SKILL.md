@@ -9,6 +9,9 @@ description: Diagnose build failures, cache misses, boot problems, and composito
 - Run `just check-pins`. Placeholder pins are the most common cause.
 - Confirm the FSDK junction `ref` matches `fsdk-ref` in `include/versions.yml`.
 - Check that every `path:` under a `kind: local` source exists in the repo.
+- A `Missing required kernel option` error means `make olddefconfig` dropped
+  the option. `CONFIG_SCHED_CLASS_EXT` also needs `CONFIG_BPF_JIT` and
+  `CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT` so BTF can be enabled.
 
 ## Cache miss on every run
 - Verify `BST_CACHE_REF=ghcr.io/huntedraven7/muramasa-cache`.

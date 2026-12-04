@@ -37,6 +37,17 @@ NVIDIA's pinned `.run` payload against that tree, with kargs, modprobe glue and
 device-node creation. `depmod` runs during OCI assembly. The CI build matrix
 builds both flavors from the same commit.
 
+## Kernel configuration
+
+`base/kernel-ogc.bst` applies `ogc.config.set` and `ogc.config.unset` to the
+OGC defconfig, then runs `make olddefconfig` and checks that SCHED_CLASS_EXT,
+NTSYNC and CRYPTO_ZSTD survived. Options whose Kconfig dependencies are
+missing are silently dropped by `olddefconfig`, so the fragment also enables
+the dependencies: `CONFIG_BPF_JIT` and a non-NONE DWARF choice
+(`CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT`) are required for
+`CONFIG_SCHED_CLASS_EXT` via `CONFIG_DEBUG_INFO_BTF`. Disabling
+`CONFIG_DEBUG_INFO` alone leaves BTF unset and fails the build.
+
 ## Boot model
 
 - systemd-boot with a Unified Kernel Image at `/boot/EFI/Linux/muramasa.efi`
