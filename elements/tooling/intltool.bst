@@ -5,6 +5,7 @@ build-depends:
 - core/sandbox-tools.bst
 - freedesktop-sdk.bst:components/gettext.bst
 - freedesktop-sdk.bst:components/perl.bst
+- freedesktop-sdk.bst:components/perl-xml-parser.bst
 
 sources:
 - kind: tar

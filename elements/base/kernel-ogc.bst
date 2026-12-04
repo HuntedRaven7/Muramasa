@@ -78,10 +78,15 @@ config:
       "%{install-root}${libdir}/modules/${release}/config"
     ZSTD_CLEVEL=19 make -j1 INSTALL_MOD_PATH='%{install-root}%{prefix}' \
       INSTALL_MOD_STRIP=1 modules_install
-    # Build tree for out-of-tree modules (NVIDIA).
+    # Build tree for out-of-tree modules (NVIDIA). modules_install points
+    # build at this sandbox, which is gone once the artifact is staged, and
+    # external module builds need arch/ and scripts/ as well as the headers.
     install -d "%{install-root}%{prefix}/src/linux-${release}"
-    cp -a Makefile Module.symvers .config scripts include \
+    rsync -a --exclude='.git' --exclude='*.o' --exclude='*.a' \
+      --exclude='*.ko' --exclude='*.cmd' --exclude='*.d' \
+      --exclude='*.mod' --exclude='*.mod.c' ./ \
       "%{install-root}%{prefix}/src/linux-${release}/"
+    rm -f "%{install-root}${libdir}/modules/${release}/build"
     ln -sr "%{install-root}%{prefix}/src/linux-${release}" \
       "%{install-root}${libdir}/modules/${release}/build"
 

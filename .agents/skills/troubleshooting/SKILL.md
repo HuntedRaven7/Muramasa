@@ -12,6 +12,11 @@ description: Diagnose build failures, cache misses, boot problems, and composito
 - A `Missing required kernel option` error means `make olddefconfig` dropped
   the option. `CONFIG_SCHED_CLASS_EXT` also needs `CONFIG_BPF_JIT` and
   `CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT` so BTF can be enabled.
+- `FATAL: no kernel build tree found under /usr/lib/modules` means the kernel
+  element's `build` symlink is dangling; it must be replaced after
+  `modules_install`, not left pointing at the build sandbox.
+- `XML::Parser perl module is required for intltool` means `intltool.bst` is
+  missing its `perl-xml-parser.bst` build dependency.
 
 ## Cache miss on every run
 - Verify `BST_CACHE_REF=ghcr.io/huntedraven7/muramasa-cache`.

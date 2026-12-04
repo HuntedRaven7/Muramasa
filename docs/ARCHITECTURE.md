@@ -48,6 +48,12 @@ the dependencies: `CONFIG_BPF_JIT` and a non-NONE DWARF choice
 `CONFIG_SCHED_CLASS_EXT` via `CONFIG_DEBUG_INFO_BTF`. Disabling
 `CONFIG_DEBUG_INFO` alone leaves BTF unset and fails the build.
 
+The element also stages a build tree at `/usr/src/linux-$release` and points
+`/usr/lib/modules/$release/build` at it for NVIDIA's out-of-tree modules.
+`modules_install` leaves a `build` symlink into the build sandbox, so it is
+removed first; the replacement tree keeps generated headers plus `arch/`,
+`include/` and `scripts/`, which the kernel Makefile needs to build modules.
+
 ## Boot model
 
 - systemd-boot with a Unified Kernel Image at `/boot/EFI/Linux/muramasa.efi`
