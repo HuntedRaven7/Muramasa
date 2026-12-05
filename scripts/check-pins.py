@@ -68,7 +68,6 @@ def main() -> int:
         errors += 1
 
     # No Quickshell configuration of any kind may be committed to the repo.
-    # Scan tracked files only: generated build output is intentionally ignored.
     tracked = subprocess.run(
         ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout.split("\0")
