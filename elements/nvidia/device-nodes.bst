@@ -19,7 +19,7 @@ config:
   install-commands:
   - |
     install -Dm644 nvidia-device-nodes.service \
-      "%{install-root}%{libdir}/systemd/system/nvidia-device-nodes.service"
-    install -d "%{install-root}%{libdir}/systemd/system-preset"
+      "%{install-root}%{indep-libdir}/systemd/system/nvidia-device-nodes.service"
+    install -d "%{install-root}%{indep-libdir}/systemd/system-preset"
     printf 'enable nvidia-device-nodes.service\n' > \
-      "%{install-root}%{libdir}/systemd/system-preset/80-nvidia-device-nodes.preset"
+      "%{install-root}%{indep-libdir}/systemd/system-preset/80-nvidia-device-nodes.preset"

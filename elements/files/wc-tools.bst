@@ -13,4 +13,3 @@ config:
   - |
     set -eu
     cp -a etc/. "%{install-root}%{sysconfdir}/"
-    cp -a usr/. "%{install-root}%{prefix}/"

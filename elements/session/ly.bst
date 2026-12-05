@@ -24,10 +24,9 @@ config:
   install-commands:
   - |
     set -eu
-    # Vendor zig-clap: the build sandbox has no network.
+    # zig-clap is vendored under files/ly; the git source provides ly-ui.
+    # build.zig.zon.muramasa points at both relative paths.
     cp build.zig.zon.muramasa build.zig.zon
-    mkdir -p clap
-    cp -a /clap/. clap/
     zig build -Doptimize=ReleaseSafe --prefix "%{install-root}%{prefix}" install
 
     # Service and PAM profiles shipped by Ly.

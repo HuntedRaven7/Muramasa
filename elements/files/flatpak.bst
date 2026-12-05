@@ -37,7 +37,7 @@ config:
       "%{install-root}%{prefix}/lib/systemd/system/flatpak-appstream-refresh.timer"
     install -Dm644 systemd/system-preset/02-flatpak-appstream-refresh.preset \
       "%{install-root}%{prefix}/lib/systemd/system-preset/02-flatpak-appstream-refresh.preset"
-    install -Dm644 systemd/user/bazaar.service \
+    install -Dm644 bazaar.service \
       "%{install-root}%{prefix}/lib/systemd/user/bazaar.service"
 
     install -Dm644 system-flatpaks.Brewfile \

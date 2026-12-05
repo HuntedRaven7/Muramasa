@@ -36,6 +36,6 @@ config:
   - |
     set -eu
     make install DESTDIR="%{install-root}"
-    install -d "%{install-root}%{libdir}/systemd/system-preset"
+    install -d "%{install-root}%{indep-libdir}/systemd/system-preset"
     printf 'enable firewalld.service\n' > \
-      "%{install-root}%{libdir}/systemd/system-preset/80-firewalld.preset"
+      "%{install-root}%{indep-libdir}/systemd/system-preset/80-firewalld.preset"
