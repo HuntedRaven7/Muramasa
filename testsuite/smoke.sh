@@ -5,11 +5,12 @@
 set -uo pipefail
 
 IMAGE="${IMAGE:-localhost/muramasa:latest}"
-PODMAN="${PODMAN:-sudo podman}"
+PODMAN="${PODMAN:-podman}"
+read -r -a podman_cmd <<< "$PODMAN"
 failures=0
 
 run() {
-  "$PODMAN" run --rm --entrypoint /bin/sh "$IMAGE" -c "$1" >/dev/null 2>&1
+  "${podman_cmd[@]}" run --rm --entrypoint /bin/sh "$IMAGE" -c "$1" >/dev/null 2>&1
 }
 
 check() {

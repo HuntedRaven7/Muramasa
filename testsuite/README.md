@@ -23,8 +23,9 @@ history, add `testsuite / Shared common suite` and
 IMAGE=ghcr.io/huntedraven7/muramasa:testing ./testsuite/smoke.sh
 ```
 
-Requires `podman` and a pulled image. `PODMAN=podman` overrides the default
-`sudo podman`.
+Requires `podman` and a pulled image. `PODMAN` overrides the command used to
+invoke Podman (default `podman`; use `PODMAN="sudo podman"` when storage needs
+root).
 
 ## CI flow
 
