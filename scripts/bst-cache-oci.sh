@@ -140,6 +140,7 @@ case "$ACTION" in
     # Exclude sources (cached separately), daemon sockets and volatile scratch.
     tar --use-compress-program=zstd \
       --exclude='sources/*' \
+      --exclude='.cas-bootstrap/*' \
       --exclude='casserver-*.sock' \
       --exclude='cas/tmp/*' \
       --exclude='cas/staging/*' \
