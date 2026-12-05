@@ -53,6 +53,7 @@ The element also stages a build tree at `/usr/src/linux-$release` and points
 `modules_install` leaves a `build` symlink into the build sandbox, so it is
 removed first; the replacement tree keeps generated headers plus `arch/`,
 `include/` and `scripts/`, which the kernel Makefile needs to build modules.
+NVIDIA's build also needs `pahole.bst` staged because the kernel enables BTF.
 
 ## Boot model
 

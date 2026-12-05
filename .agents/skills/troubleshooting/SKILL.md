@@ -15,6 +15,9 @@ description: Diagnose build failures, cache misses, boot problems, and composito
 - `FATAL: no kernel build tree found under /usr/lib/modules` means the kernel
   element's `build` symlink is dangling; it must be replaced after
   `modules_install`, not left pointing at the build sandbox.
+- NVIDIA's `make` failing in `__sub-make` with BTF errors means the driver's
+  build sandbox is missing `pahole`, which `pahole.sh` calls because the OGC
+  kernel enables `DEBUG_INFO_BTF`.
 - `XML::Parser perl module is required for intltool` means `intltool.bst` is
   missing its `perl-xml-parser.bst` build dependency; `make: not found` means
   it also needs `bootstrap/make.bst` explicitly.

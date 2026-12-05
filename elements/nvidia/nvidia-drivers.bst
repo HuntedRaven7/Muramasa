@@ -24,6 +24,9 @@ build-depends:
 # Kernel's objtool is dynamically linked against libxxhash.so.0; without
 # this the module link fails with "libxxhash.so.0: not found".
 - freedesktop-sdk.bst:components/xxhash.bst
+# The OGC kernel enables DEBUG_INFO_BTF, so NVIDIA's pahole.sh wrapper needs
+# the real pahole when it rebuilds the modules with BTF.
+- freedesktop-sdk.bst:components/pahole.bst
 # Tools makeself shells out to during self-extraction.
 - freedesktop-sdk.bst:components/grep.bst
 - freedesktop-sdk.bst:components/tar.bst
