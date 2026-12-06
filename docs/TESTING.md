@@ -26,6 +26,16 @@ asserts:
 - no wallpaper manager and no shell configuration
 - Ly service, Tokyo Night config, tty1 enablement and the Secure Boot certificate
 - the wlroots portal backend
+- a live Mango session: `testsuite/session.sh` starts the compositor with
+  `WLR_BACKENDS=headless` and `WLR_RENDERER=pixman` in a private runtime
+  directory, waits for a `wayland-*` socket, and checks that the running
+  process has `XDG_SESSION_TYPE=wayland`
+
+The session script is piped into the container over stdin, so no extra mount or
+dependency is needed. On timeout it prints a `FAIL` line plus the compositor log
+and exits nonzero, which fails the smoke job. `COMPOSITOR`, `SESSION_ENV` and
+`WAIT_SECONDS` override its defaults so the same check can be exercised on the
+host against another wlroots compositor.
 
 The intent is also documented as behave scenarios in
 `testsuite/features/mango-smoke.feature`.
