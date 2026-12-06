@@ -31,7 +31,7 @@ jobs:
         run: python3 -m compileall -q scripts tests
       - name: Release workflow simulation
         run: |
-          python3 -m pip install pyyaml
+          python3 -m pip install 'pyyaml==6.0.2'
           python3 tests/test_release_workflows.py
       - name: BuildStream graph
         run: |
