@@ -61,7 +61,6 @@ check "Steam launcher payload" 'test -x /usr/lib/steam/steam.sh'
 check "32-bit Steam runtime" 'test -d /usr/lib/i386-linux-gnu'
 check "ujust recipes" 'test -f /usr/share/ujust/ujust.just'
 
-
 # Starting the compositor is the one check that needs a live process. The
 # script is piped into the image so no extra file has to be mounted.
 session_check="$(dirname "$0")/session.sh"
