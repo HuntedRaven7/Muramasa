@@ -98,15 +98,22 @@ def cmd_bootstrap(tag: str) -> int:
         print(f"Resuming download at {offset / 2**20:.1f} MiB")
         headers["Range"] = f"bytes={offset}-"
     request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request) as response, archive.open("ab") as out:
-        while chunk := response.read(1024 * 1024):
-            out.write(chunk)
+    with urllib.request.urlopen(request) as response:
+        # A registry that ignores Range returns the whole archive; appending it
+        # to an existing partial file would corrupt the download.
+        mode = "wb" if offset and response.status != 206 else "ab"
+        if mode == "wb":
+            print("Server ignored Range; restarting download", file=sys.stderr)
+        with archive.open(mode) as out:
+            while chunk := response.read(1024 * 1024):
+                out.write(chunk)
 
     actual = hashlib.sha256()
     with archive.open("rb") as stream:
         for chunk in iter(lambda: stream.read(4 * 1024 * 1024), b""):
             actual.update(chunk)
     if actual.hexdigest() != expected:
+        archive.unlink(missing_ok=True)
         print("Archive digest does not match the registry manifest", file=sys.stderr)
         return 1
 

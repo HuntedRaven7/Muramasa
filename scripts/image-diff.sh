@@ -5,13 +5,21 @@ set -euo pipefail
 old="${1:?usage: image-diff.sh OLD NEW OUTPUT}"
 new="${2:?usage: image-diff.sh OLD NEW OUTPUT}"
 out="${3:?usage: image-diff.sh OLD NEW OUTPUT}"
-podman="${PODMAN:-sudo podman}"
+read -r -a podmans <<< "${PODMAN:-podman}"
 
 {
   echo "## Image diff"
   echo
   echo '```text'
-  "$podman" image diff "$old" "$new" 2>/dev/null || echo "(old image not available locally)"
+  set +e
+  "${podmans[@]}" image exists "$old" >/dev/null 2>&1
+  exists=$?
+  set -e
+  case "$exists" in
+    0) "${podmans[@]}" image diff "$old" "$new" ;;
+    1) echo "(old image not available locally)" ;;
+    *) echo "failed to check old image with podman" >&2; exit "$exists" ;;
+  esac
   echo '```'
 } > "$out"
 

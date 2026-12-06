@@ -6,11 +6,13 @@ Requires podman and a built image. Runs read-only commands inside the image.
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 
 IMAGE = sys.argv[1] if len(sys.argv) > 1 else "localhost/muramasa:latest"
-PODMAN = ["podman", "run", "--rm", "--entrypoint", "/bin/sh", IMAGE, "-c"]
+podman = os.environ.get("PODMAN", "podman").split() or ["podman"]
+PODMAN = podman + ["run", "--rm", "--entrypoint", "/bin/sh", IMAGE, "-c"]
 
 REQUIRED_BINARIES = [
     "mango",
@@ -75,7 +77,7 @@ def main() -> int:
     result = run("grep -q 'ID=muramasa' /usr/lib/os-release")
     if result.returncode != 0:
         # os-release is supplied by FSDK; accept a Muramasa NAME as fallback.
-        result = run("grep -qi 'muramasa' /usr/lib/os-release")
+        result = run("grep -Eqi '^(ID|NAME)=.?muramasa' /usr/lib/os-release")
         if result.returncode != 0:
             print("FAIL: os-release does not identify Muramasa", file=sys.stderr)
             errors += 1
@@ -90,7 +92,7 @@ def main() -> int:
         print("FAIL: missing UKI in /boot/EFI/Linux", file=sys.stderr)
         errors += 1
 
-    result = run("test -d /usr/share/ujust || test -f /usr/share/ujust/ujust.just")
+    result = run("test -f /usr/share/ujust/ujust.just")
     if result.returncode != 0:
         print("FAIL: ujust recipes missing", file=sys.stderr)
         errors += 1

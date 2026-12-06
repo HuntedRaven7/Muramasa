@@ -7,6 +7,7 @@ description: |
 
 build-depends:
 - core/sandbox-tools.bst
+- freedesktop-sdk.bst:components/gawk.bst
 
 sources:
 - kind: remote

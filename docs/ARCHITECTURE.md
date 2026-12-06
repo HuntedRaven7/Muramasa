@@ -72,6 +72,16 @@ published GNOME cache without installing GNOME Shell or GNOME OS in the image.
 The junction carries only GNOME Build Meta's SDK elements, not a desktop
 session.
 
+## Runtime users and units
+
+`files/runtime/etc/sysusers.d/muramasa.conf` creates the `muramasa` account,
+its home directories and the `nintendo_switch` group; the account is a member
+so the Switch udev rule grants access. Static systemd units and presets are
+installed under `%{indep-libdir}/systemd`, which is where FSDK's systemd
+artifact is composed from — not under the architecture-specific `%{libdir}`.
+Bazaar's user unit is staged from `files/flatpak/bazaar.service`, and Ly's
+`clap` dependency is vendored under `files/ly`.
+
 ## What is deliberately absent
 
 - No Quickshell configuration, QML or autostart unit. Image owner supplies it.

@@ -16,9 +16,17 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = ROOT / "include" / "versions.yml"
 ELEMENTS = ROOT / "elements"
 
-PLACEHOLDER = re.compile(r"REPLACE_ME|FIXME|TODO\(\)")
-SHA256 = re.compile(r"\b[0-9a-f]{64}\b")
-SHA1 = re.compile(r"\b[0-9a-f]{40}\b")
+PLACEHOLDER = re.compile(r"REPLACE_ME|FIXME|TODO\b")
+DESCRIPTIVE_REFS = {
+    "fsdk-ref",
+    "buildstream-plugins-ref",
+    "buildstream-plugins-community-ref",
+    "bst-sbom-ref",
+    "brew-ref",
+    "ogc-kernel-ref",
+}
+SHA256 = re.compile(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])")
+SHA1 = re.compile(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])")
 
 
 def fail(msg: str) -> None:
@@ -38,16 +46,16 @@ def main() -> int:
         if "sha256" in name and not SHA256.fullmatch(value):
             fail(f"{name} is not a 64-character sha256: {value!r}")
             errors += 1
-        if name.endswith("-ref") and "ref" in name and name not in {
-            "fsdk-ref",
-            "buildstream-plugins-ref",
-            "buildstream-plugins-community-ref",
-            "bst-sbom-ref",
-            "brew-ref",
-            "ogc-kernel-ref",
-        } and not (SHA1.fullmatch(value) or SHA256.fullmatch(value)):
-            fail(f"{name} is not a pinned commit: {value!r}")
-            errors += 1
+        if name.endswith("-ref") and "ref" in name:
+            # Descriptive pins embed the commit in a longer tag; plain pins
+            # must be the full hash. Neither may be empty or a branch name.
+            if name in DESCRIPTIVE_REFS:
+                pinned = SHA1.search(value) or SHA256.search(value)
+            else:
+                pinned = SHA1.fullmatch(value) or SHA256.fullmatch(value)
+            if not pinned:
+                fail(f"{name} is not a pinned commit: {value!r}")
+                errors += 1
 
     # The Quickshell tag must dereference to the pinned commit recorded here.
     tag = re.search(r'quickshell-tag-ref:\s*"([0-9a-f]+)"', versions)
@@ -60,7 +68,10 @@ def main() -> int:
         errors += 1
 
     # No Quickshell configuration of any kind may be committed to the repo.
-    forbidden = [p for p in ROOT.rglob("*") if p.is_file() and "quickshell" in p.name.lower()]
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split("\0")
+    forbidden = [ROOT / p for p in tracked if "quickshell" in Path(p).name.lower()]
     for path in forbidden:
         # Elements named quickshell.bst are the source build recipe, allowed.
         if path.suffix == ".bst":
@@ -86,7 +97,7 @@ def main() -> int:
             fail(f"{element.relative_to(ROOT)} has no kind")
             errors += 1
         for name in re.findall(
-            r"^\s*-\s+([A-Za-z0-9_./-]+\.bst)\s*$", text, re.M
+            r"^\s*-\s+([A-Za-z0-9_./-]+\.bst)\s*(?:#.*)?$", text, re.M
         ):
             if name.startswith("freedesktop-sdk.bst:") or ":" in name:
                 continue

@@ -31,8 +31,11 @@ step the CAS stays empty and every build starts from scratch.
 
 ## Key scheme
 
-`BST_CACHE_KEY` is derived from `BST_CACHE_SCHEMA` and the graph definitions,
-and is written only by a build that finishes inside the soft budget. Timed-out
+`BST_CACHE_KEY` is derived from `BST_CACHE_SCHEMA` and the CI hash of
+`project.conf`, `include/versions.yml` and `elements/freedesktop-sdk.bst`
+(`hashFiles` in `build.yml`), not from the whole graph. The sources cache uses a
+wider key covering `include/**/*.yml`, `elements/**/*.bst` and `patches/**/*`.
+It is written only by a build that finishes inside the soft budget. Timed-out
 checkpoints count as incomplete, even though their build step exits 0.
 Incomplete builds publish two other tags:
 `BST_CACHE_FALLBACK_KEY`, an immutable snapshot named for the run and attempt,
@@ -76,7 +79,18 @@ with matching keys. `cache-clean.yml` prunes old cache tags.
 ## Local use
 
 ```sh
+# Newest partial snapshot; works without knowing a complete key.
+just bootstrap-cache
+```
+
+For a complete build, copy the exact key printed by the `Cache key` step of a
+successful `build.yml` run (`bst-Linux-<flavor>-<schema>-<hashFiles>`):
+
+```sh
 BST_CACHE_REF=ghcr.io/huntedraven7/muramasa-cache \
-BST_CACHE_KEY=$(git rev-parse HEAD) \
+BST_CACHE_KEY='bst-Linux-base-v2-<hashFiles>' \
 just cache-pull
 ```
+
+`git rev-parse HEAD` is not a cache key: CI never publishes a tag with that
+value.

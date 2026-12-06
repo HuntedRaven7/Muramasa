@@ -160,10 +160,13 @@ protect:
 doctor:
     #!/usr/bin/env bash
     set -euo pipefail
+    missing=0
     for tool in just podman python3 git gh oras skopeo; do
       if command -v "$tool" >/dev/null 2>&1; then
         echo "ok: $tool"
       else
         echo "missing: $tool" >&2
+        missing=$((missing + 1))
       fi
     done
+    [ "$missing" -eq 0 ]

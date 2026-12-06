@@ -3,7 +3,7 @@
 # Everything that is downloaded is pinned here; elements reference these via
 # %{variable}. `just track` (and .github/workflows/auto-pins.yml) updates the
 # mutable values and opens a PR. A build with an unset pin fails
-# `tests/test_pins.py` before any source is fetched.
+# `scripts/check-pins.py` before any source is fetched.
 variables:
   # --- Toolchain ------------------------------------------------------------
   fsdk-ref: "freedesktop-sdk-26.08.4-0-g114ae909ec9881958bd507c8b4414aa33f758d2b"

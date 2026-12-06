@@ -33,9 +33,13 @@ The intent is also documented as behave scenarios in
 ## Running and gating
 
 ```sh
+just doctor                    # host prerequisites; fails if any are missing
 just e2e                       # local Mango smoke against a local image
 IMAGE=... ./testsuite/smoke.sh # point at a published image
 ```
+
+`PODMAN` overrides the Podman command in the smoke, image-diff and image-content
+checks (default `podman`, e.g. `PODMAN="sudo podman"`).
 
 `testsuite.yml` runs after successful `build` runs on `testing`, and on manual
 dispatch. It is a post-merge gate rather than a PR check: a PR build takes hours,
