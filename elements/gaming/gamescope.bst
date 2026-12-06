@@ -1,6 +1,6 @@
 kind: cmake
 description: |
-  gamescope, the Valve games compositor. Kept alongside Mango rather than
+  gamescope, the Valve games compositor. Kept alongside Umbriel rather than
   replacing it: the gaming session is launched explicitly via the desktop
   entry installed by gaming/session.bst.
 

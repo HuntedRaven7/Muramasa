@@ -1,6 +1,6 @@
 # Testing
 
-Muramasa combines the shared Bluefin E2E suite with Mango-specific checks.
+Muramasa combines the shared Bluefin E2E suite with Umbriel-specific checks.
 
 ## Shared suite
 
@@ -12,12 +12,12 @@ checks SSH health, portals, polkit, immutability and Flatpak support.
 The upstream `smoke`/`developer`/`dx` suites are not enabled: they drive GNOME
 Shell through dogtail/qecore, and Muramasa ships no GNOME Shell.
 
-## Mango smoke checks
+## Umbriel smoke checks
 
 `testsuite/smoke.sh` runs inside the exported OCI image via `podman run` and
 asserts:
 
-- Mango binary, default config and Wayland session entry
+- Umbriel binary, packaged config and Wayland session entry
 - WC tooling (rofi, wl-clipboard, wtype, mako, swayosd, playerctl, grim, slurp,
   kitty, Nautilus, Voxtype)
 - native Steam launcher and its 32-bit runtime slice
@@ -28,13 +28,14 @@ asserts:
 - the wlroots portal backend
 
 The intent is also documented as behave scenarios in
-`testsuite/features/mango-smoke.feature`.
+`testsuite/features/umbriel-smoke.feature`. The live headless check lives in
+`testsuite/session.sh` and is driven from `testsuite/smoke.sh`.
 
 ## Running and gating
 
 ```sh
 just doctor                    # host prerequisites; fails if any are missing
-just e2e                       # local Mango smoke against a local image
+just e2e                       # local Umbriel smoke against a local image
 IMAGE=... ./testsuite/smoke.sh # point at a published image
 ```
 

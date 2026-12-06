@@ -2,7 +2,7 @@ name: testsuite
 
 # End-to-end testing. The upstream shared suite contributes the portable
 # `common` checks (SSH health, portals, polkit, immutability, Flatpak); the
-# Mango-specific smoke checks live in this repo because the upstream GUI
+# Umbriel-specific smoke checks live in this repo because the upstream GUI
 # suites assume GNOME Shell, which Muramasa intentionally does not ship.
 #
 # This is a post-merge promotion gate, not a PR check. See docs/TESTING.md.
@@ -41,7 +41,7 @@ jobs:
     secrets: inherit
 
   muramasa-smoke:
-    name: Mango desktop smoke
+    name: Umbriel desktop smoke
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
@@ -60,7 +60,7 @@ jobs:
             -u "${{ github.actor }}" --password-stdin
       - name: Pull image
         run: sudo podman pull "${{ github.event.inputs.image || 'ghcr.io/huntedraven7/muramasa:testing' }}"
-      - name: Run Mango smoke checks
+      - name: Run Umbriel smoke checks
         env:
           IMAGE: ${{ github.event.inputs.image || 'ghcr.io/huntedraven7/muramasa:testing' }}
         run: testsuite/smoke.sh

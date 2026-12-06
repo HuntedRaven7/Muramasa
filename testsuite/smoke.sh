@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mango-specific smoke checks for a built Muramasa image.
+# Umbriel-specific smoke checks for a built Muramasa image.
 # Runs read-only commands inside the image; no VM required. The shared
 # projectbluefin/testsuite `common` suite covers SSH/portal/immutability E2E.
 set -uo pipefail
@@ -25,13 +25,13 @@ check() {
 
 echo "== Muramasa image smoke: ${IMAGE}"
 
-for bin in mango quickshell rofi wl-copy wtype mako swayosd playerctl \
+for bin in umbriel quickshell rofi wl-copy wtype mako swayosd playerctl \
            grim slurp kitty nautilus voxtype steam firewall-cmd ujust just; do
   check "binary ${bin}" "command -v ${bin} >/dev/null 2>&1"
 done
 
-check "Mango default config" 'test -f /etc/mango/mango.conf'
-check "Mango wayland session" 'test -f /usr/share/wayland-sessions/mango.desktop'
+check "Umbriel packaged config" 'test -f /usr/share/umbriel/config.toml'
+check "Umbriel wayland session" 'test -f /usr/share/wayland-sessions/umbriel.desktop'
 check "Ly display manager service" 'test -f /usr/lib/systemd/system/ly@.service'
 check "Ly Tokyo Night config" 'test -f /etc/ly/config.lua && grep -q "0x001a1b26" /etc/ly/config.lua'
 check "Ly enabled on tty1" 'test -L /etc/systemd/system/multi-user.target.wants/ly@tty1.service'
@@ -60,6 +60,17 @@ check "OGC kernel version recorded" 'test -s /usr/share/muramasa/kernel-version'
 check "Steam launcher payload" 'test -x /usr/lib/steam/steam.sh'
 check "32-bit Steam runtime" 'test -d /usr/lib/i386-linux-gnu'
 check "ujust recipes" 'test -f /usr/share/ujust/ujust.just'
+
+
+# Starting the compositor is the one check that needs a live process. The
+# script is piped into the image so no extra file has to be mounted.
+session_check="$(dirname "$0")/session.sh"
+if "${podman_cmd[@]}" run --rm -i --entrypoint /bin/bash "$IMAGE" -s <"$session_check"; then
+  printf 'PASS  Umbriel session starts headlessly and publishes a Wayland socket\n'
+else
+  printf 'FAIL  Umbriel session starts headlessly and publishes a Wayland socket\n' >&2
+  failures=$((failures + 1))
+fi
 check "agent guidance" 'test -f /usr/share/muramasa/agent/AGENTS.md'
 check "firewalld enabled" 'test -f /usr/lib/systemd/system/firewalld.service'
 check "muramasa identity" 'grep -qi muramasa /usr/lib/os-release'
@@ -76,4 +87,4 @@ if [ "$failures" -ne 0 ]; then
   printf '%d smoke check(s) failed\n' "$failures" >&2
   exit 1
 fi
-echo "All Mango smoke checks passed"
+echo "All Umbriel smoke checks passed"

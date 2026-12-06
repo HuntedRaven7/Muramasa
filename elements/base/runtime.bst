@@ -1,6 +1,6 @@
 kind: stack
 description: |
-  Minimal bootc runtime. Deliberately no desktop session here: Mango is added
+  Minimal bootc runtime. Deliberately no desktop session here: Umbriel is added
   by the compositor layer so non-graphical consumers can reuse this base.
 
 depends:

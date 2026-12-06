@@ -24,7 +24,7 @@ A missing toolchain is fixed at the root, as with checkpolicy and refpolicy, rat
 
 ### Compositor owns the session
 
-Mango is the compositor and the only session the image promises.
+Umbriel is the compositor and the only session the image promises.
 Selectable alternative compositors are out of scope.
 GNOME Shell is not part of the image, is not reintroduced through a junction and is not added for test coverage.
 No wallpaper manager ships in the base image.
@@ -56,7 +56,7 @@ Every image is scanned, signed keylessly and published with an SBOM and provenan
 ### Tests are part of the contract
 
 The shared projectbluefin testsuite supplies the portable common suite.
-Mango-specific smoke checks live in this repository because the upstream GUI suites assume GNOME Shell.
+Umbriel-specific smoke checks live in this repository because the upstream GUI suites assume GNOME Shell.
 Image content assertions refuse wallpaper managers and shell configuration as well as requiring compositor tooling.
 A change that affects image, CI, tests or workflow updates the relevant docs in the same PR.
 
@@ -68,5 +68,5 @@ It ships fast, and an lts stream or a slow update cadence is out of scope.
 Personal shell configuration stays with the image owner until they choose to contribute it.
 Other sections of STRATEGY.md belong to their own writers.
 
-A change aligns when it preserves a pinned source graph, keeps Mango as the only session, leaves wallpaper and shell ownership with the owner, works through a reviewed PR with passing checks, boots with SELinux enforcing and is documented in the same change.
+A change aligns when it preserves a pinned source graph, keeps Umbriel as the only session, leaves wallpaper and shell ownership with the owner, works through a reviewed PR with passing checks, boots with SELinux enforcing and is documented in the same change.
 A change should be resisted when it adds a wallpaper manager, a GNOME desktop for any reason, shell configuration the owner did not author, a mutable source ref, a distro binary, a direct push to a protected branch, a second element graph for a GPU flavor, an lts stream, a `:latest` alias, or a security control that is disabled instead of fixed.

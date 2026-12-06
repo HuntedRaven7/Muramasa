@@ -6,15 +6,15 @@ Two layers of testing cover the image:
    [`projectbluefin/testsuite`](https://github.com/projectbluefin/testsuite)
    `e2e.yml@v1` with the portable `common` suite (SSH health, portals, polkit,
    immutability, Flatpak). The upstream GUI suites assume GNOME Shell and are
-   deliberately not used: Muramasa's session is Mango.
-2. **Mango smoke checks** — `smoke.sh` runs read-only assertions inside the
+   deliberately not used: Muramasa's session is Umbriel.
+2. **Umbriel smoke checks** — `smoke.sh` runs read-only assertions inside the
    exported image: compositor/session files, WC tooling, native Steam, the
    absence of wallpaper managers and shell config, boot assets and identity.
-   `features/mango-smoke.feature` documents the intent in behave style.
+   `features/umbriel-smoke.feature` documents the intent in behave style.
 
 Neither job is a required status check yet. Once both have a stable green
 history, add `testsuite / Shared common suite` and
-`testsuite / Mango desktop smoke` to `required_status_checks.contexts` in
+`testsuite / Umbriel desktop smoke` to `required_status_checks.contexts` in
 `.github/branch-protection/testing.json` and re-run the protection workflow.
 
 ## Run locally

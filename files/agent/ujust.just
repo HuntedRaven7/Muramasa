@@ -24,9 +24,9 @@ install-docker:
 brew-list:
     @cat /etc/muramasa/brew/Brewfile
 
-# Start the Mango session manually (normally started from tty1 autologin).
-start-mango:
-    @exec /usr/bin/mango
+# Start the Umbriel session manually (normally started from tty1 autologin).
+start-umbriel:
+    @exec /usr/bin/umbriel
 
 # Enroll the Muramasa development Secure Boot key (requires MOK management).
 enroll-secure-boot-key:
@@ -50,7 +50,7 @@ report:
         echo "## Image"; ujust status || true
         echo; echo "## Kernel"; uname -a
         echo; echo "## Failed units"; systemctl --failed --no-pager || true
-        echo; echo "## Compositor"; command -v mango || true
+        echo; echo "## Compositor"; command -v umbriel || true
     } > "$body"
     echo "--- report preview ---"; cat "$body"; echo "----------------------"
     read -r -p "Publish this as a GitHub issue? [y/N] " answer

@@ -15,7 +15,7 @@ podman = os.environ.get("PODMAN", "podman").split() or ["podman"]
 PODMAN = podman + ["run", "--rm", "--entrypoint", "/bin/sh", IMAGE, "-c"]
 
 REQUIRED_BINARIES = [
-    "mango",
+    "umbriel",
     "quickshell",
     "rofi",
     "wl-copy",

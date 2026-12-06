@@ -1,14 +1,14 @@
-Feature: Mango desktop smoke
-  A Muramasa image boots into a Mango Wayland session with the expected
+Feature: Umbriel desktop smoke
+  A Muramasa image boots into an Umbriel Wayland session with the expected
   compositor tooling, and leaves shell configuration to the image owner.
 
   Scenario: Compositor and session are installed
     Given a built Muramasa image
     When the image contents are inspected
-    Then /usr/bin/mango exists
-    And /usr/share/wayland-sessions/mango.desktop exists
-    And /etc/mango/mango.conf exists
-    And the tty1 autologin starts Mango
+    Then /usr/bin/umbriel exists
+    And /usr/share/wayland-sessions/umbriel.desktop exists
+    And /usr/share/umbriel/config.toml exists
+    And the tty1 autologin starts Umbriel
 
   Scenario: WC tooling is present
     Given a built Muramasa image

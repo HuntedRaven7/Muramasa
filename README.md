@@ -1,7 +1,7 @@
 # Muramasa
 
 A Bootc Image Of Myth — an FSDK-based, Wayland-compositor desktop built around
-[Mango](https://github.com/mangowm/mango).
+[Umbriel](https://github.com/noctalia-dev/umbriel).
 
 Muramasa takes the BuildStream approach of Bluefin Dakota and replaces the GNOME
 desktop with a compositor-first stack. It is assembled from pinned source builds
@@ -17,7 +17,7 @@ GNOME and Bluefin artifact caches because they are FSDK-based too.
 
 ## What ships
 
-- **Compositor:** Mango, pinned to a reviewed upstream commit
+- **Compositor:** Umbriel, pinned to a reviewed upstream commit (no release yet)
 - **Login:** Ly display manager with a Tokyo Night (night) themed login screen
 - **Shell runtime:** Quickshell v0.3.2, built from the signed upstream tag as a
   binary with no shell configuration

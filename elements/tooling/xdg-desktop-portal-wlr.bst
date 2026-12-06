@@ -1,8 +1,8 @@
 kind: meson
 description: |
   xdg-desktop-portal-wlr provides screenshot, screen-share and remote-desktop
-  portals for wlroots compositors such as Mango. FSDK 26.08 does not ship it,
-  so it is built from a pinned source.
+  portals for wlroots compositors. FSDK 26.08 does not ship it, so it is built
+  from a pinned source. Umbriel's dedicated portal is not part of this image.
 
 build-depends:
 - core/sandbox-tools.bst
