@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2
         with:
           tool: just
@@ -26,6 +29,10 @@ jobs:
         run: python3 scripts/check-pins.py
       - name: Python syntax
         run: python3 -m compileall -q scripts tests
+      - name: Release workflow simulation
+        run: |
+          python3 -m pip install 'pyyaml==6.0.2'
+          python3 tests/test_release_workflows.py
       - name: BuildStream graph
         run: |
           podman run --rm --privileged --device /dev/fuse --network=host \

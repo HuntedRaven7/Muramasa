@@ -93,6 +93,7 @@ lint:
 # Static checks that do not require the built image.
 test: check-pins
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
+    PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py
 
 # Full image content assertions (requires a built image).
 test-image image="{{image_name}}:{{image_tag}}":
@@ -115,29 +116,43 @@ track:
       just bst -o arch x86_64 source track "$e" || true
     done
 
-# Cut a stable release by promoting a tested :testing digest.
+# Cut a stable release by promoting reviewed digests for both flavors.
 release *ARGS:
     #!/usr/bin/env bash
     set -euo pipefail
     apply=false
-    sha=""
+    base_digest=""
+    nvidia_digest=""
+    valid_digest() {
+      [[ "$1" =~ ^sha256:[0-9a-f]{64}$ ]]
+    }
     for arg in {{ARGS}}; do
       case "$arg" in
         --apply) apply=true ;;
-        sha=*) sha="${arg#sha=}" ;;
-        *) echo "usage: just release [--apply] [sha=<40-char-sha>]" >&2; exit 2 ;;
+        base_digest=*) base_digest="${arg#base_digest=}" ;;
+        nvidia_digest=*) nvidia_digest="${arg#nvidia_digest=}" ;;
+        *) echo "usage: just release [--apply] [base_digest=sha256:...] [nvidia_digest=sha256:...]" >&2; exit 2 ;;
       esac
     done
-    if [ -n "$sha" ] && ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-      echo "sha must be a full 40-character lowercase SHA" >&2
+    if ! valid_digest "$base_digest" && [[ -n "$base_digest" ]]; then
+      echo "base_digest must be a full sha256 digest" >&2
+      exit 2
+    fi
+    if ! valid_digest "$nvidia_digest" && [[ -n "$nvidia_digest" ]]; then
+      echo "nvidia_digest must be a full sha256 digest" >&2
+      exit 2
+    fi
+    if [ "$apply" = true ] && { [[ -z "$base_digest" ]] || [[ -z "$nvidia_digest" ]]; }; then
+      echo "apply requires base_digest=sha256:... and nvidia_digest=sha256:..." >&2
       exit 2
     fi
     echo "repo:      HuntedRaven7/Muramasa"
     echo "workflow:  execute-release.yml @ testing"
     echo "mode:      $([ "$apply" = true ] && echo APPLY || echo 'preflight (dry run)')"
-    gh workflow run execute-release.yml --ref testing \
-      -f dry_run=$([ "$apply" = true ] && echo false || echo true) \
-      -f promote_sha="$sha"
+    args=(-f "dry_run=$([ "$apply" = true ] && echo false || echo true)")
+    [[ -z "$base_digest" ]] || args+=(-f "base_digest=$base_digest")
+    [[ -z "$nvidia_digest" ]] || args+=(-f "nvidia_digest=$nvidia_digest")
+    gh workflow run execute-release.yml --ref testing "${args[@]}"
     echo "Dispatched. Watch with: gh run watch"
 
 clean:
