@@ -28,7 +28,6 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-# Core BuildStream kinds plus the source/plugin kinds used by this tree.
 # Anything else is a warning: plugins can come from junctions.
 KNOWN_KINDS = {
     "autotools", "cmake", "compose", "docker", "filter", "git_repo",
