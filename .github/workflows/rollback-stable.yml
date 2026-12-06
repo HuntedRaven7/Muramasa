@@ -67,7 +67,6 @@ jobs:
 
           base_src="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${base}"
           nvidia_src="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${nvidia}"
-          # Check both manifests before writing either tag.
           skopeo inspect "$base_src" >/dev/null
           skopeo inspect "$nvidia_src" >/dev/null
           skopeo copy --all "$base_src" "docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable"
