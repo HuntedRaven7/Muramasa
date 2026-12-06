@@ -19,9 +19,27 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2
         with:
           tool: just
+      - name: Structural element lint
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
+        run: |
+          set -euo pipefail
+          changed=()
+          if [ -n "$BASE_SHA" ]; then
+            mapfile -t changed < <(
+              git diff --name-only --diff-filter=ACMR "${BASE_SHA}...HEAD" -- '*.bst' || true
+            )
+          fi
+          if [ "${#changed[@]}" -gt 0 ]; then
+            python3 scripts/bst-lint.py --check-new "${changed[@]}"
+          else
+            python3 scripts/bst-lint.py
+          fi
       - name: Pin and metadata checks
         run: python3 scripts/check-pins.py
       - name: Python syntax
@@ -121,6 +139,21 @@ jobs:
           key: bst-sources-${{ runner.os }}-${{ matrix.flavor.name }}-${{ hashFiles('project.conf', 'include/**/*.yml', 'elements/**/*.bst', 'patches/**/*') }}
           restore-keys: |
             bst-sources-${{ runner.os }}-${{ matrix.flavor.name }}-
+
+      - name: Build estimate
+        continue-on-error: true
+        env:
+          FLAVOR: ${{ matrix.flavor.name }}
+          NVIDIA: ${{ matrix.flavor.nvidia }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "$NVIDIA" = "true" ]; then
+            args=(-o nvidia true)
+          fi
+          just bst "${args[@]}" show --deps all --format '%{name}||%{state}' oci/muramasa.bst \
+            | python3 scripts/bst-local-cache.py states \
+              --flavor "$FLAVOR" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Build and export image
         id: build-image

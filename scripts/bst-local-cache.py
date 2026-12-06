@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
@@ -127,25 +128,77 @@ def cmd_bootstrap(tag: str) -> int:
     return 0
 
 
-def cmd_states() -> int:
+CACHED_STATES = {"cached", "available"}
+SUMMARY_LIMIT = 25
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def cmd_states(args: list[str]) -> int:
+    flavor = ""
+    summary = None
+    index = 0
+    while index < len(args):
+        if args[index] == "--flavor" and index + 1 < len(args):
+            flavor = args[index + 1]
+            index += 2
+        elif args[index] == "--summary" and index + 1 < len(args):
+            summary = Path(args[index + 1])
+            index += 2
+        else:
+            print(
+                "usage: bst-local-cache.py states [--flavor NAME] [--summary PATH]",
+                file=sys.stderr,
+            )
+            return 2
+
     counts: dict[str, int] = {}
+    needed: list[tuple[str, str]] = []
     total = 0
     for line in sys.stdin:
-        state = line.strip().split("||")[-1]
+        parts = ANSI.sub("", line).strip().split("||")
+        state = parts[-1]
         if not state:
             continue
         counts[state] = counts.get(state, 0) + 1
         total += 1
+        if state not in CACHED_STATES and len(parts) == 2:
+            needed.append((parts[0], state))
     for state, count in sorted(counts.items()):
         print(f"{state}: {count}")
-    cached = counts.get("cached", 0)
+    cached = sum(count for state, count in counts.items() if state in CACHED_STATES)
     print(f"{cached} of {total} elements are cached")
+
+    if summary is not None:
+        lines = [
+            f"### Build estimate{(' — ' + flavor) if flavor else ''}",
+            "",
+            "States from `bst show --deps all` after cache restore.",
+            "",
+            "| State | Count |",
+            "| --- | ---: |",
+            f"| cached | {cached} |",
+            f"| need build | {total - cached} |",
+            "",
+        ]
+        if needed:
+            lines.append(f"Elements to build ({total - cached}):")
+            lines.append("")
+            for name, state in needed[:SUMMARY_LIMIT]:
+                lines.append(f"- `{name}` ({state})")
+            if len(needed) > SUMMARY_LIMIT:
+                lines.append(f"- … and {len(needed) - SUMMARY_LIMIT} more")
+            lines.append("")
+        with summary.open("a", encoding="utf-8") as handle:
+            handle.write("\n".join(lines))
     return 0
 
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: bst-local-cache.py {list|bootstrap TAG|states}", file=sys.stderr)
+        print(
+            "usage: bst-local-cache.py {list|bootstrap TAG|states [--flavor NAME] [--summary PATH]}",
+            file=sys.stderr,
+        )
         return 2
     action = sys.argv[1]
     if action == "list":
@@ -153,7 +206,7 @@ def main() -> int:
     if action == "bootstrap" and len(sys.argv) == 3:
         return cmd_bootstrap(sys.argv[2])
     if action == "states":
-        return cmd_states()
+        return cmd_states(sys.argv[2:])
     print(f"unknown action: {action}", file=sys.stderr)
     return 2
 

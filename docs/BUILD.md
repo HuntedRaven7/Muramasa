@@ -4,7 +4,7 @@
 
 - `podman` (rootful storage recommended in CI; `PODMAN="sudo podman"` locally)
 - `just`
-- `python3` with `pyyaml` for pin checks
+- `python3` with `pyyaml` for pin checks and element lint
 - `cosign`, `oras`, `skopeo` for publishing (CI installs these via
   `projectbluefin/actions/bootc-build/setup-runner`)
 
@@ -32,6 +32,20 @@ just test-image
 For the NVIDIA flavor use `just flavor-build nvidia`. Build outputs go to
 `.build-out/` and are gitignored.
 
+`just validate` runs `scripts/bst-lint.py` first. It parses every `.bst` file
+and fails on invalid YAML, a missing `kind`, unresolved local source paths and
+dangling element references. Junction-qualified dependencies are checked for a
+local junction element; their targets live in another repository and are not
+fetched by the lint. Scope the cross-reference hint to files you changed with:
+
+```sh
+python3 scripts/bst-lint.py --check-new elements/core/new-thing.bst
+```
+
+`just test` runs the same lint. Structural checks live only in `bst-lint.py`;
+`check-pins.py` covers pins, release metadata, the Quickshell guard and stray
+files in local-source directories.
+
 To avoid a cold local build, seed the BuildStream cache from CI first:
 
 ```sh
@@ -53,9 +67,12 @@ CI jobs run on `ubuntu-26.04` hosted runners.
 
 `.github/workflows/build.yml` runs on pushes and PRs to `testing`:
 
-1. `validate` — pin checks, static element checks and the BuildStream graph
+1. `validate` — structural element lint (changed-file cross-reference hints on
+   PRs), pin checks and the BuildStream graph
 2. For each flavor (`base`, `nvidia`):
    - restore the GHCR cache (`just cache-pull`)
+   - append a cached-vs-needed build estimate to the job summary
+     (`bst-local-cache.py states --summary`)
    - build and export the image
    - content assertions and `bootc container lint`
    - Trivy scan (`projectbluefin/actions/bootc-build/scan-image`)

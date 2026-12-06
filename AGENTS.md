@@ -46,7 +46,7 @@ shell configuration files to this repository**.
 
 ```sh
 just doctor            # host prerequisites (optional)
-just validate          # pin check + BuildStream graph
+just validate          # structural lint + pin check + BuildStream graph
 just build             # build and export oci/muramasa.bst
 just flavor-build nvidia
 just lint              # bootc container lint
