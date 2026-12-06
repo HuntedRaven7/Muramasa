@@ -69,7 +69,8 @@ gh workflow run rollback-stable.yml --ref testing \
 
 Never delete tags; GHCR cleanup handles old untagged manifests. `just test`
 runs the release workflow simulation (`tests/test_release_workflows.py`);
-CI's `validate` job runs it too.
+CI's `validate` job runs it too (with PyYAML 6.0.2 installed by the workflow;
+`just test` needs PyYAML on the host).
 
 Release notes are generated from Conventional Commits with `git-cliff`
 (`cliff.toml`), and include SBOM and provenance links from the signing step.
