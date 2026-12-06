@@ -3,10 +3,18 @@ name: rollback-stable
 on:
   workflow_dispatch:
     inputs:
-      digest:
+      base_digest:
         description: 'Known-good digest to restore on :stable'
         type: string
-        required: true
+        default: ''
+      nvidia_digest:
+        description: 'Known-good digest to restore on :stable-nvidia'
+        type: string
+        default: ''
+      replace_both:
+        description: 'Confirm that one digest should replace both flavor tags'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -18,20 +26,49 @@ jobs:
   rollback:
     runs-on: ubuntu-26.04
     permissions:
-      contents: read
       packages: write
     steps:
       - name: Normalize owner
         run: echo "IMAGE_OWNER=${OWNER,,}" >> "$GITHUB_ENV"
         env:
           OWNER: ${{ github.repository_owner }}
-      - name: Restore previous digest
+      - name: Restore stable tags
         env:
-          DIGEST: ${{ inputs.digest }}
+          BASE_DIGEST: ${{ inputs.base_digest }}
+          NVIDIA_DIGEST: ${{ inputs.nvidia_digest }}
+          REPLACE_BOTH: ${{ inputs.replace_both }}
         run: |
           set -euo pipefail
-          case "$DIGEST" in sha256:*) ;; *) echo "digest must start with sha256:" >&2; exit 2 ;; esac
-          for suffix in "" "-nvidia"; do
-            dst="docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable${suffix}"
-            skopeo copy --all "docker://ghcr.io/${IMAGE_OWNER}/muramasa@${DIGEST}" "$dst"
-          done
+          BASE_DIGEST="${BASE_DIGEST:-}"
+          NVIDIA_DIGEST="${NVIDIA_DIGEST:-}"
+          REPLACE_BOTH="${REPLACE_BOTH:-}"
+          valid_digest() {
+            [[ "$1" =~ ^sha256:[0-9a-f]{64}$ ]]
+          }
+
+          if [[ -n "$BASE_DIGEST" && -n "$NVIDIA_DIGEST" ]]; then
+            base="$BASE_DIGEST"
+            nvidia="$NVIDIA_DIGEST"
+          elif [[ -n "$BASE_DIGEST" || -n "$NVIDIA_DIGEST" ]]; then
+            if [[ "$REPLACE_BOTH" != 'true' ]]; then
+              echo "Supply both base_digest and nvidia_digest to restore each flavor independently." >&2
+              echo "To set both tags to the same digest, pass replace_both=true explicitly." >&2
+              exit 2
+            fi
+            base="${BASE_DIGEST:-${NVIDIA_DIGEST:-}}"
+            nvidia="$base"
+          else
+            echo "Provide base_digest and/or nvidia_digest." >&2
+            exit 2
+          fi
+
+          valid_digest "$base" || { echo "base digest must be a full sha256 digest" >&2; exit 2; }
+          valid_digest "$nvidia" || { echo "nvidia digest must be a full sha256 digest" >&2; exit 2; }
+
+          base_src="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${base}"
+          nvidia_src="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${nvidia}"
+          # Check both manifests before writing either tag.
+          skopeo inspect "$base_src" >/dev/null
+          skopeo inspect "$nvidia_src" >/dev/null
+          skopeo copy --all "$base_src" "docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable"
+          skopeo copy --all "$nvidia_src" "docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable-nvidia"
