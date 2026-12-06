@@ -128,7 +128,6 @@ jobs:
           set -euo pipefail
           base="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${BASE_DIGEST}"
           nvidia="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${NVIDIA_DIGEST}"
-          # Check both manifests before writing either tag.
           skopeo inspect "$base" >/dev/null
           skopeo inspect "$nvidia" >/dev/null
           skopeo copy --all "$base" "docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable"

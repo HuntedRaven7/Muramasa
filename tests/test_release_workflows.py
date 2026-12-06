@@ -171,7 +171,6 @@ def main() -> int:
         check("dry-run preflight captures both flavor digests",
               rc == 0 and outputs == {"base_digest": BASE_NEW, "nvidia_digest": NVIDIA_NEW}, err)
 
-        # :testing has moved to NEW since review; reviewed digests are OLD.
         sim.state(BASE_NEW, NVIDIA_NEW, BASE_NEW, NVIDIA_NEW)
         rc, outputs, err = sim.run(capture, DRY_RUN="false",
                                    BASE_DIGEST=BASE_OLD, NVIDIA_DIGEST=NVIDIA_OLD)
