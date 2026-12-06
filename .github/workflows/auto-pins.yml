@@ -26,7 +26,7 @@ jobs:
           podman run --rm --privileged --device /dev/fuse --network=host \
             -v "$PWD:/src:rw" -w /src \
             registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2:64eb0b4930d57a92710822898fb73af6cc1ae35d \
-            bash -lc 'for e in elements/freedesktop-sdk.bst elements/plugins/*.bst elements/compositor/*.bst elements/gaming/gamescope.bst elements/tooling/brew.bst; do bst -o arch x86_64 source track "$e"; done'
+            bash -lc 'shopt -s globstar nullglob; for e in elements/**/*.bst; do bst -o arch x86_64 source track "$e"; done'
       - name: Open PR if pins changed
         uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
         with:
