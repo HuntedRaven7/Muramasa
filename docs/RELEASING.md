@@ -67,9 +67,9 @@ gh workflow run rollback-stable.yml --ref testing \
   -f base_digest=sha256:... -f replace_both=true
 ```
 
-Never delete tags; GHCR cleanup handles old untagged manifests. The release
-workflow simulation can be checked locally with
-`python3 tests/test_release_workflows.py`.
+Never delete tags; GHCR cleanup handles old untagged manifests. `just test`
+runs the release workflow simulation (`tests/test_release_workflows.py`);
+CI's `validate` job runs it too.
 
 Release notes are generated from Conventional Commits with `git-cliff`
 (`cliff.toml`), and include SBOM and provenance links from the signing step.
