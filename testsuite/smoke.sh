@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Umbriel-specific smoke checks for a built Muramasa image.
 # Runs read-only commands inside the image; no VM required. The shared
 # projectbluefin/testsuite `common` suite covers SSH/portal/immutability E2E.
 set -uo pipefail
@@ -61,10 +60,8 @@ check "Steam launcher payload" 'test -x /usr/lib/steam/steam.sh'
 check "32-bit Steam runtime" 'test -d /usr/lib/i386-linux-gnu'
 check "ujust recipes" 'test -f /usr/share/ujust/ujust.just'
 
-# Starting the compositor is the one check that needs a live process. The
-# script is piped into the image so no extra file has to be mounted.
-session_check="$(dirname "$0")/session.sh"
-if "${podman_cmd[@]}" run --rm -i --entrypoint /bin/bash "$IMAGE" -s <"$session_check"; then
+session_script="$(dirname "$0")/session.sh"
+if "${podman_cmd[@]}" run --rm -i --entrypoint /bin/bash "$IMAGE" -s <"$session_script"; then
   printf 'PASS  Umbriel session starts headlessly and publishes a Wayland socket\n'
 else
   printf 'FAIL  Umbriel session starts headlessly and publishes a Wayland socket\n' >&2

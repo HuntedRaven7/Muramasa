@@ -49,7 +49,7 @@ variables:
 
   # --- Compositor and shell dependencies absent from FSDK ------------------
   wlroots-ref: "d783533489e1f75d6886c2ab5c5960090ef268f8"
-  # nlohmann/json 3.11.3 is Umbriel's floor; lightweight tag -> commit below.
+  # Lightweight tag resolves to the commit below.
   nlohmann-json-version: "3.11.3"
   nlohmann-json-ref: "9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03"
   qt6-version: "6.11.3"
