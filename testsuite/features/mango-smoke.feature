@@ -1,6 +1,7 @@
 Feature: Mango desktop smoke
-  A Muramasa image boots into a Mango Wayland session with the expected
-  compositor tooling, and leaves shell configuration to the image owner.
+  A Muramasa image ships a Mango Wayland session that can be started
+  headlessly, with the expected compositor tooling, and leaves shell
+  configuration to the image owner.
 
   Scenario: Compositor and session are installed
     Given a built Muramasa image
@@ -8,7 +9,18 @@ Feature: Mango desktop smoke
     Then /usr/bin/mango exists
     And /usr/share/wayland-sessions/mango.desktop exists
     And /etc/mango/mango.conf exists
-    And the tty1 autologin starts Mango
+
+  Scenario: Mango session starts headlessly
+    Given a built Muramasa image
+    When Mango is started with headless wlroots backends
+    Then a Wayland socket appears before the startup timeout
+    And the running session type is wayland
+
+  Scenario: Failed startup is diagnosable
+    Given a built Muramasa image
+    When the compositor publishes no Wayland socket before the timeout
+    Then the startup check fails
+    And the compositor log is printed
 
   Scenario: WC tooling is present
     Given a built Muramasa image
