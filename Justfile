@@ -48,8 +48,12 @@ cache-status target="oci/muramasa.bst":
 cache-push:
     scripts/bst-cache-oci.sh push
 
+# Structural element checks (no BuildStream or network needed).
+bst-lint *ARGS:
+    PYTHONDONTWRITEBYTECODE=1 python3 scripts/bst-lint.py {{ARGS}}
+
 # Validate the element graph without building.
-validate:
+validate: bst-lint
     just check-pins
     just bst show oci/muramasa.bst
 
@@ -91,7 +95,7 @@ lint:
     {{podman}} run --rm --privileged "{{image_name}}:{{image_tag}}" bootc container lint
 
 # Static checks that do not require the built image.
-test: check-pins
+test: check-pins bst-lint
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
 
 # Full image content assertions (requires a built image).
