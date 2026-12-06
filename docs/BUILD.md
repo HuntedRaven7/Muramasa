@@ -69,9 +69,12 @@ PRs run everything up to and including the scan, but do not push or sign.
 
 ## Updating sources
 
-`just track` re-tracks mutable sources and prints the changes to
-`include/versions.yml`. Review and commit the diff; a weekly workflow opens a
-PR automatically. Never hand-edit a hash without verifying its origin.
+`just track` re-tracks every `.bst` element with a `track:` source across the
+whole element tree — junctions and every subdirectory included — and prints the
+changes to `include/versions.yml`. The recipe uses a recursive glob rather than
+a hand-written path list, so newly added tracked elements are covered without
+editing it. Review and commit the diff; a weekly workflow opens a PR
+automatically. Never hand-edit a hash without verifying its origin.
 
 ## Known prerequisites for a first green build
 

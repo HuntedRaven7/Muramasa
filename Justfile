@@ -105,12 +105,9 @@ image-diff old="{{registry}}/muramasa:testing" new="localhost/muramasa:latest" o
 track:
     #!/usr/bin/env bash
     set -euo pipefail
+    shopt -s globstar nullglob
     echo "Re-tracking sources. Review include/versions.yml afterwards."
-    for e in elements/freedesktop-sdk.bst \
-             elements/plugins/*.bst \
-             elements/compositor/*.bst \
-             elements/gaming/gamescope.bst \
-             elements/tooling/brew.bst; do
+    for e in elements/**/*.bst; do
       echo "== $e"
       just bst -o arch x86_64 source track "$e" || true
     done
