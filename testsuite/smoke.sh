@@ -72,6 +72,16 @@ for path in /etc/xdg/quickshell /usr/share/quickshell/shell.qml; do
   check "no shell config at ${path}" "test ! -e ${path}"
 done
 
+# Starting the compositor is the one check that needs a live process. The
+# script is piped into the image so no extra file has to be mounted.
+session_check="$(dirname "$0")/session.sh"
+if "${podman_cmd[@]}" run --rm -i --entrypoint /bin/bash "$IMAGE" -s <"$session_check"; then
+  printf 'PASS  Mango session starts headlessly and publishes a Wayland socket\n'
+else
+  printf 'FAIL  Mango session starts headlessly and publishes a Wayland socket\n' >&2
+  failures=$((failures + 1))
+fi
+
 if [ "$failures" -ne 0 ]; then
   printf '%d smoke check(s) failed\n' "$failures" >&2
   exit 1
