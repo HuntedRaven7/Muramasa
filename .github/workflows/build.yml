@@ -176,20 +176,20 @@ jobs:
           if [ "${BUILD_SIGNING:-false}" = "true" ]; then
             SIGN_ARGS="-o secure_boot_signing true"
           fi
-          # A 270-minute soft budget leaves time for the final cache archive
-          # and push inside the 360-minute job limit. Exit 124 is a checkpoint,
-          # not a build failure.
+          # Build up to four elements in parallel so a cold graph finishes
+          # inside the soft budget. A timeout is a failure: exiting 0 here
+          # used to skip image checks and the registry push silently.
           set +e
           if [ "${{ matrix.flavor.nvidia }}" = "true" ]; then
             timeout --signal=TERM --kill-after=60 270m \
-              just bst --on-error quit $SIGN_ARGS -o nvidia true build oci/muramasa.bst
+              just bst --on-error quit --builders 4 --max-jobs 4 $SIGN_ARGS -o nvidia true build oci/muramasa.bst
             BUILD_RC=$?
             if [ "$BUILD_RC" -eq 0 ]; then
               just bst -o nvidia true artifact checkout oci/muramasa.bst --directory /src/.build-out
             fi
           else
             timeout --signal=TERM --kill-after=60 270m \
-              just bst --on-error quit $SIGN_ARGS build oci/muramasa.bst
+              just bst --on-error quit --builders 4 --max-jobs 4 $SIGN_ARGS build oci/muramasa.bst
             BUILD_RC=$?
             if [ "$BUILD_RC" -eq 0 ]; then
               just bst artifact checkout oci/muramasa.bst --directory /src/.build-out
@@ -200,7 +200,7 @@ jobs:
             echo "timeout=true" >> "$GITHUB_OUTPUT"
             echo "Soft budget reached; finishing with a cache checkpoint"
             BST_CACHE_KEY= scripts/bst-cache-oci.sh push || true
-            exit 0
+            exit 1
           fi
           [ "$BUILD_RC" -eq 0 ] || exit "$BUILD_RC"
           IMAGE_ID=$(sudo podman pull -q oci:.build-out)

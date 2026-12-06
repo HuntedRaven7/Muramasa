@@ -53,12 +53,13 @@ checkpoint under the complete tag cannot poison later builds. Bumping
 the tag that a pre-`0ed4f53` timed-out build published as complete, which made
 later runs restore an incomplete CAS and time out again.
 
-The build has a 270-minute soft budget inside the 360-minute job limit. A
-`timeout` exit of 124 is treated as a checkpoint: the normal cache-save step
-still runs, and image export/signing steps are skipped for that attempt. The
-build uses `--on-error quit`. There is no mid-build archive: writing a large
-tar while GCC fills the CAS exhausted runner disk. Sources are kept in a
-separate GitHub Actions cache and excluded from the GHCR CAS archive.
+The build has a 270-minute soft budget inside the 360-minute job limit and
+runs with `--builders 4 --max-jobs 4 --on-error quit` so a cold graph can finish.
+A `timeout` exit of 124 still saves a partial cache but now fails the job:
+exiting 0 skipped image content checks and the registry push, so a green build
+could publish nothing. There is no mid-build archive: writing a large tar while
+GCC fills the CAS exhausted runner disk. Sources are kept in a separate GitHub
+Actions cache and excluded from the GHCR CAS archive.
 
 Before archiving, CI stops any leftover `bst2` container and checks that at
 least 1 GiB of disk is free. The archive excludes volatile scratch state
