@@ -12,7 +12,8 @@ freedesktop-sdk.bst (junction, x86-64-v3)
 ├── base/kernel-ogc.bst     OGC kernel + local config fragments
 ├── base/boot.bst           initramfs + systemd-boot + UKI
 ├── nvidia/                 NVIDIA driver stack, kargs, modprobe and device nodes
-├── compositor/mango.bst    Mango, pinned source build
+├── compositor/umbriel.bst    Umbriel, pinned source build
+├── compositor/nlohmann-json.bst  Pinned JSON headers required by Umbriel
 ├── compositor/quickshell.bst  Quickshell v0.3.2 source build (binary only)
 ├── tooling/                WC tooling, brew, Docker, Voxtype, agent defaults
 ├── gaming/                 gamescope + native Steam + i686 compat stack

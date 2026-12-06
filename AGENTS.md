@@ -1,7 +1,7 @@
 # Muramasa — contributor guide
 
 Muramasa is an FSDK-based bootc OCI image for Wayland-compositor desktops.
-Mango is the compositor; Quickshell v0.3.2 is provided as a binary only. The
+Umbriel is the compositor; Quickshell v0.3.2 is provided as a binary only. The
 image owner supplies all shell configuration after installation — **never add
 shell configuration files to this repository**.
 
@@ -37,7 +37,7 @@ shell configuration files to this repository**.
 | `include/` | Aliases, pins and flavor variables included by `project.conf` |
 | `scripts/` | Cache transport, pin checks, image diff helpers |
 | `tests/` | Content assertions run in CI |
-| `testsuite/` | Shared E2E wrapper and Mango-specific smoke checks |
+| `testsuite/` | Shared E2E wrapper and Umbriel-specific smoke checks |
 | `.agents/skills/` | Task-specific guidance for coding agents |
 | `.github/workflows/` | Build, quality, cache cleanup, release automation |
 | `.github/branch-protection/` | Branch protection API payloads for `testing` and `stable` |

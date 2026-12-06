@@ -28,7 +28,7 @@ description: Diagnose build failures, cache misses, boot problems, and composito
   published. This is handled by the build workflow.
 
 ## Image boots to a text console
-- Mango starts from the tty1 autologin configured in `files/session/`.
+- Umbriel starts from the tty1 autologin configured in `files/session/`.
 - Check `/usr/share/muramasa/kernel-version` and that
   `/boot/EFI/Linux/muramasa.efi` exists.
 - Confirm the kernel has `CONFIG_SCHED_CLASS_EXT` and `CONFIG_NTSYNC`; the OGC

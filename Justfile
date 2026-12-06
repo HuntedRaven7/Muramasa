@@ -145,7 +145,7 @@ clean:
     rm -rf .build-out sbom_out
     {{podman}} rmi "{{image_name}}:{{image_tag}}" || true
 
-# Run Mango smoke checks against an exported image.
+# Run Umbriel smoke checks against an exported image.
 e2e image="{{registry}}/muramasa:testing":
     IMAGE="{{image}}" PODMAN="{{podman}}" ./testsuite/smoke.sh
 
