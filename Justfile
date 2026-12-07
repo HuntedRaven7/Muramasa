@@ -96,6 +96,7 @@ lint:
 
 # Static checks that do not require the built image.
 test: check-pins bst-lint
+    PYTHONDONTWRITEBYTECODE=1 python3 tests/ujust_metadata_lint.py files/agent/ujust.just
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py
 
