@@ -94,6 +94,16 @@ editing it. Review and commit the diff; the weekly `auto-pins` workflow uses the
 same whole-tree coverage and opens a PR automatically. Never hand-edit a hash
 without verifying its origin.
 
+For a reviewable summary, run `just track-matrix` after `just track`. It prints
+a Markdown table with the element (and pin key), the committed pin, the tracked
+value from the working tree, and a review note; changed rows are prefixed with
+`CHANGED:`. The underlying `scripts/source-matrix.py` only reads files — it
+never commits, pushes or opens a PR. Use `--tracked FILE` on the script, or
+`just track-matrix FILE`, to compare against pins tracked in another copy.
+`--root ROOT` and `--base FILE` select a different checkout or committed
+baseline; a real `HEAD` (or `--base`) is required, so an inconclusive input is
+an error rather than a false "no changes".
+
 ## Known prerequisites for a first green build
 
 The element graph is structured after Dakota and Mjolnir. On a fresh checkout,

@@ -117,6 +117,16 @@ track:
       just bst -o arch x86_64 source track "$e" || true
     done
 
+# Print a reviewable matrix of pin changes after `just track` (read-only).
+track-matrix tracked="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "{{tracked}}" ]; then
+      python3 scripts/source-matrix.py --tracked "{{tracked}}"
+    else
+      python3 scripts/source-matrix.py
+    fi
+
 # Cut a stable release by promoting reviewed digests for both flavors.
 release *ARGS:
     #!/usr/bin/env bash
