@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Run every fixture-based shell test under tests/shell/.
 set -uo pipefail
 
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

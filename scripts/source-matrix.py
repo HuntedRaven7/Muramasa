@@ -16,8 +16,6 @@ import yaml
 
 PIN_SUFFIXES = ("-ref", "-sha256")
 
-# Review notes travel with the pin they concern, following Dakota's tracking
-# matrix convention. Unlisted pins get a generic note.
 NOTES = {
     "fsdk-ref": "junction; validate the whole element graph",
     "bst-sbom-ref": "SBOM generator; check output schema",
