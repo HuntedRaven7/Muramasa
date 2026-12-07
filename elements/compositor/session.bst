@@ -6,7 +6,7 @@ description: |
 depends:
 - base/runtime.bst
 - base/boot.bst
-- compositor/mango.bst
+- compositor/umbriel.bst
 - compositor/quickshell.bst
 - tooling/wc-tools.bst
 - tooling/core-utils.bst

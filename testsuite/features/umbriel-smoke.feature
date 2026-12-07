@@ -1,18 +1,18 @@
-Feature: Mango desktop smoke
-  A Muramasa image ships a Mango Wayland session that can be started
+Feature: Umbriel desktop smoke
+  A Muramasa image ships an Umbriel Wayland session that can be started
   headlessly, with the expected compositor tooling, and leaves shell
   configuration to the image owner.
 
   Scenario: Compositor and session are installed
     Given a built Muramasa image
     When the image contents are inspected
-    Then /usr/bin/mango exists
-    And /usr/share/wayland-sessions/mango.desktop exists
-    And /etc/mango/mango.conf exists
+    Then /usr/bin/umbriel exists
+    And /usr/share/wayland-sessions/umbriel.desktop exists
+    And /usr/share/umbriel/config.toml exists
 
-  Scenario: Mango session starts headlessly
+  Scenario: Umbriel session starts headlessly
     Given a built Muramasa image
-    When Mango is started with headless wlroots backends
+    When Umbriel is started with headless wlroots backends
     Then a Wayland socket appears before the startup timeout
     And the running session type is wayland
 
@@ -25,9 +25,9 @@ Feature: Mango desktop smoke
   Scenario: WC tooling is present
     Given a built Muramasa image
     When the image contents are inspected
-    Then rofi, wl-clipboard, wtype, mako, swayosd and playerctl exist
-    And grim, slurp, kitty, Nautilus and Voxtype exist
-    And native Steam and firewalld exist
+    Then the compositor helper binaries are installed
+    And the Flatpak app store tools are installed
+    And the voice and gaming tools are installed
 
   Scenario: Shell responsibilities are not baked in
     Given a built Muramasa image

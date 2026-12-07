@@ -2,9 +2,11 @@
 
 ## Session
 
-Mango is the only compositor in the default session. `/etc/mango/mango.conf`
-provides image-level defaults; users override it in `~/.config/mango/`.
-A `wayland-sessions/mango.desktop` entry is installed for display managers.
+Umbriel is the only compositor in the default session. Its packaged
+`/usr/share/umbriel/config.toml` provides image-level defaults; users override
+it in `~/.config/umbriel/config.toml`. Umbriel installs a
+`wayland-sessions/umbriel.desktop` entry for display managers. No shell
+configuration is shipped by the image.
 
 The display manager is [Ly](https://github.com/fairyglade/ly), enabled on
 `tty1` as `ly@tty1.service`. Its login screen is themed with Tokyo Night
@@ -20,7 +22,7 @@ layer added by the image owner.
 Quickshell v0.3.2 is built from the signed upstream tag and installed as a
 binary with its QML module paths. **No configuration is shipped.** After the
 first boot, place your shell configuration in your own config directory and
-start it from your Mango config if desired.
+start it from your Umbriel config if desired.
 
 ## Tooling
 
@@ -62,7 +64,9 @@ left to the user or a future image-level default.
 ## Portals and file manager
 
 `xdg-desktop-portal-wlr` is built from pinned source alongside FSDK's
-`xdg-desktop-portal`, so screenshots and screen sharing work with Mango.
+`xdg-desktop-portal`. Umbriel upstream also publishes a dedicated
+`xdg-desktop-portal-umbriel`, which this image does not ship; screen sharing
+that needs the Umbriel-specific portal must be supplied by the image owner.
 GTK4 and libadwaita are also built from pinned sources for Nautilus.
 
 ## Audio and baseline utilities
@@ -99,13 +103,16 @@ The hardware udev rules and the AMD legacy modprobe quirk from
 the suspend quirk (`NVreg_UseKernelSuspendNotifiers` and a disk-backed VRAM
 save path) with its tmpfiles directory. These are inert when the NVIDIA module
 is absent.
-Because FSDK 26.08 carries neither a compositor stack nor Qt6, Mango's
-dependencies (`wlroots` 0.20, `scenefx` 0.5, cJSON) and Quickshell's Qt6 modules
+Because FSDK 26.08 carries neither a compositor stack nor Qt6, Umbriel's
+dependencies (`wlroots` 0.20, `nlohmann_json` 3.11.3 and the rest declared in
+`elements/compositor/umbriel.bst`) and Quickshell's Qt6 modules
 (qtbase, qtdeclarative, qtsvg and qtwayland) are built from pinned release tags
 in `elements/compositor/`. QtWayland is included because Quickshell enables
 Wayland by default and, on Qt 6.9+, requires the explicit `WaylandClientPrivate`
-component; `QuickPrivate` comes from qtdeclarative. Mango's X11, GL and Pango
-pkg-config providers are declared explicitly in its build dependencies.
+component; `QuickPrivate` comes from qtdeclarative. Umbriel's X11, GL and Pango
+pkg-config providers are declared explicitly in its build dependencies, and its
+`wlroots` element adds the libseat, libudev, Xwayland and EGL dependencies that
+Umbriel checks at configure time.
 Qt builds declare Perl, Python, Ninja and pkg-config so CMake can generate all
 modules, and Ly vendors its pinned `zig-clap` dependency because the build
 sandbox has no network. Nautilus carries a source-built dependency closure for

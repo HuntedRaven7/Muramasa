@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
-# Start the compositor with headless wlroots backends and verify that it
-# publishes a Wayland socket. smoke.sh feeds this script into the image over
-# stdin; the overrides make the same code runnable against another wlroots
-# compositor on the host for local proofs.
 set -uo pipefail
 
-COMPOSITOR="${COMPOSITOR:-mango}"
+COMPOSITOR="${COMPOSITOR:-umbriel}"
 SESSION_ENV="${SESSION_ENV:-/usr/share/muramasa/session.env}"
 WAIT_SECONDS="${WAIT_SECONDS:-15}"
 

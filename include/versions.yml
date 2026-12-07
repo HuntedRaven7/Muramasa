@@ -12,8 +12,8 @@ variables:
   buildstream-plugins-community-ref: "6101ba093ed9a3c27f9faeefbcf08742b4c1e248e08c401df938bbeacbea0744"
 
   # --- Compositor and shell -------------------------------------------------
-  # Mango: pinned to the reviewed main-branch commit (2026-11-21).
-  mango-ref: "578a2efccea00d6909d5751d0d4058e86fc11598"
+  # Umbriel: no release/tag exists; pinned to a reviewed main commit (2026-12-06).
+  umbriel-ref: "b8c5bfd4a9a19a3689c7689d8bce0c45736ec7b2"
   # Quickshell v0.3.2: annotated tag object -> dereferenced commit.
   quickshell-version: "v0.3.2"
   quickshell-tag-ref: "8e2bb761d3e994fc04359c55dec269b747654b6a"
@@ -48,9 +48,10 @@ variables:
   zig-clap-ref: "05faf3905e8548f5cc269a8836e154065e70128d"
 
   # --- Compositor and shell dependencies absent from FSDK ------------------
-  cjson-ref: "6d9f2443ab071f86e5d9b43025a40929ec41c46c"
   wlroots-ref: "d783533489e1f75d6886c2ab5c5960090ef268f8"
-  scenefx-ref: "37ccd723bef49e6891156ffafce8f549f01446cc"
+  # Lightweight tag resolves to the commit below.
+  nlohmann-json-version: "3.11.3"
+  nlohmann-json-ref: "9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03"
   qt6-version: "6.11.3"
   qt6-base-ref: "138f955f0b5e50e4a6c2ee1e78a2279db52ae9e3"
   qt6-declarative-ref: "95e4ceccb77c82411f8a048eda4360e5967f4e60"
