@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Resolve tracked git refs and rewrite include/versions.yml.
-
-Each pin is a fixed commit, tag object, or described tag recorded in
-include/versions.yml. Elements consume those values as %{variable}; this script
-resolves the upstream track and writes the new value without touching source
-definitions. Any resolution error or --check mismatch is a failure.
-"""
 from __future__ import annotations
 
 import argparse
@@ -19,10 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = ROOT / "include" / "versions.yml"
 TIMEOUT = 120
 
-# key: (url, kind, track, mode)
-#   kind:  tag or branch
-#   mode:  describe -> "<tag>-0-g<sha>"; commit -> "<sha>";
-#          tag-object -> annotated tag sha (not dereferenced)
+# tag-object -> annotated tag sha (not dereferenced)
 SOURCES: dict[str, tuple[str, str, str, str]] = {
     "fsdk-ref": ("https://gitlab.com/freedesktop-sdk/freedesktop-sdk.git", "tag", "freedesktop-sdk-26.08*", "describe"),
     "bst-sbom-ref": ("https://gitlab.com/BuildStream/buildstream-sbom.git", "branch", "main", "commit"),

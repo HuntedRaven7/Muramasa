@@ -107,7 +107,6 @@ test-image image="{{image_name}}:{{image_tag}}":
 image-diff old="{{registry}}/muramasa:testing" new="localhost/muramasa:latest" out="image-diff.md":
     ./scripts/image-diff.sh "{{old}}" "{{new}}" "{{out}}"
 
-# Resolve tracked git refs into include/versions.yml. Review the resulting diff before merging.
 track:
     python3 scripts/update-pins.py
 

@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Offline checks for the pin updater's failure behavior.
-
-The updater must exit nonzero when a ref cannot be resolved or a pin would
-change in --check mode. A silent success would let scheduled updates pass
-without rewriting include/versions.yml.
-"""
 from __future__ import annotations
 
 import importlib.util
