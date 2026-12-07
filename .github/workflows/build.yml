@@ -68,6 +68,10 @@ jobs:
       # pre-0ed4f53 timed-out build published as complete; pulls now fall
       # through to the rolling partial snapshots instead of that stale CAS.
       BST_CACHE_SCHEMA: v2
+      # Consumed by in-element compiles that do not use %{max-jobs}, notably
+      # elements/nvidia/nvidia-drivers.bst (`make -j${BST_BUILD_THREADS:-1}`).
+      # The kernel and Qt elements already honour --max-jobs.
+      BST_BUILD_THREADS: "4"
     permissions:
       contents: read
       packages: write
@@ -176,20 +180,20 @@ jobs:
           if [ "${BUILD_SIGNING:-false}" = "true" ]; then
             SIGN_ARGS="-o secure_boot_signing true"
           fi
-          # Build up to four elements in parallel so a cold graph advances
+          # Build up to eight elements in parallel so a cold graph advances
           # faster inside the soft budget. Exit 124 still saves a checkpoint
           # but skips image export and push; see docs/CACHE.md.
           set +e
           if [ "${{ matrix.flavor.nvidia }}" = "true" ]; then
             timeout --signal=TERM --kill-after=60 270m \
-              just bst --on-error quit --builders 4 --max-jobs 4 $SIGN_ARGS -o nvidia true build oci/muramasa.bst
+              just bst --on-error quit --builders 8 --max-jobs 8 $SIGN_ARGS -o nvidia true build oci/muramasa.bst
             BUILD_RC=$?
             if [ "$BUILD_RC" -eq 0 ]; then
               just bst -o nvidia true artifact checkout oci/muramasa.bst --directory /src/.build-out
             fi
           else
             timeout --signal=TERM --kill-after=60 270m \
-              just bst --on-error quit --builders 4 --max-jobs 4 $SIGN_ARGS build oci/muramasa.bst
+              just bst --on-error quit --builders 8 --max-jobs 8 $SIGN_ARGS build oci/muramasa.bst
             BUILD_RC=$?
             if [ "$BUILD_RC" -eq 0 ]; then
               just bst artifact checkout oci/muramasa.bst --directory /src/.build-out

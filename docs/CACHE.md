@@ -54,7 +54,7 @@ the tag that a pre-`0ed4f53` timed-out build published as complete, which made
 later runs restore an incomplete CAS and time out again.
 
 The build has a 270-minute soft budget inside the 360-minute job limit and
-runs with `--builders 4 --max-jobs 4 --on-error quit` so a cold graph advances
+runs with `--builders 8 --max-jobs 8 --on-error quit` so a cold graph advances
 faster. A `timeout` exit of 124 still saves a partial cache, but image export,
 content checks and the registry push are skipped for that attempt; a green
 build can therefore publish no image. There is no mid-build archive: writing a

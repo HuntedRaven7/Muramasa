@@ -84,6 +84,24 @@ CI jobs run on `ubuntu-26.04` hosted runners.
 
 PRs run everything up to and including the scan, but do not push or sign.
 
+### Build parallelism
+
+Both build invocations pass `--builders 8 --max-jobs 8`: BuildStream may run up
+to eight elements concurrently and give each element eight job slots. The image
+job also sets `BST_BUILD_THREADS: "4"`. Most heavy compiles already scale with
+`%{max-jobs}` (the kernel sets `MAXJOBS: '%{max-jobs}'` and the Qt elements use
+`cmake --build --parallel "%{max-jobs}"`), but the NVIDIA kernel-module build
+runs `make -j${BST_BUILD_THREADS:-1}` and was single-threaded until this env var
+was set. Setting it at the job level covers both flavors; the base flavor simply
+has no element that reads it.
+
+Hosted `ubuntu-26.04` runners expose 4 vCPU, so these values deliberately
+oversubscribe CPU to keep more work in flight while elements wait on I/O. That
+is a tradeoff, not a proven win: the speedup is unverified until one measured CI
+run completes. The 270-minute soft budget, the timeout checkpoint, the cache
+tags and every required check are unchanged. Only the `bst build` concurrency
+flags and the job-level `BST_BUILD_THREADS` value were added.
+
 ## Updating sources
 
 `just track` re-tracks every `.bst` element with a `track:` source across the
