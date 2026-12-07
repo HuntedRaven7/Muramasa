@@ -37,6 +37,30 @@ There is no `next` branch. `testing` is the primary/default branch;
 
 The GitHub Release records both promoted digests in its variant table.
 
+## Verification
+
+`just verify <tag|sha256:digest>` checks both flavors of a candidate before it
+is trusted. It requires `cosign`, `oras`, `gh` and `python3`, plus GHCR and
+GitHub credentials. For each image it checks:
+
+- a keyless cosign signature whose OIDC identity matches the `build.yml`
+  workflow on `testing` (the GitHub owner is kept in its original mixed case;
+  only the registry path is lowercased),
+- an attached SBOM referrer with artifact type `application/vnd.spdx+json`,
+- a GitHub attestation with the default SLSA v1 provenance predicate for this
+  repository.
+
+Any missing proof fails the command with a `FAIL:` line naming the check.
+`rollback-stable.yml` verifies each supplied flavor digest at its own image
+before it moves either `:stable` tag, so a failed check leaves both tags
+untouched. A digest passed with `replace_both=true` is verified once against
+its own flavor; the same manifest is then copied to both tags.
+
+The signing action skips the GitHub **SBOM attestation** when the generated
+SBOM exceeds 16 MB (the attestation API limit). The SBOM is still attached via
+ORAS and signed as a referrer, so `just verify` still passes; it does not require
+a separate SBOM attestation.
+
 ## Recovery
 
 The build workflow does not record a commit → digest mapping: it pushes only

@@ -52,6 +52,7 @@ just flavor-build nvidia
 just lint              # bootc container lint
 just test              # host-side static checks
 just test-image        # image content assertions
+just verify            # verify both flavors of a tag or digest (supply-chain proofs)
 ```
 
 BuildStream runs inside the pinned FSDK `bst2` container. BST is not installed
@@ -83,4 +84,8 @@ branch protection, so work from a topic branch and open the PR against
 
 `just release` dispatches `execute-release.yml` on `testing` in dry-run mode;
 `just release --apply` promotes the reviewed digest to `:stable` and cuts a
-GitHub Release. See `docs/RELEASING.md`.
+GitHub Release. See `docs/RELEASING.md`. Rollbacks verify the signature, SBOM
+referrer and SLSA attestation of both flavor digests before either tag moves;
+the GitHub owner stays mixed-case for identity checks, while only registry
+paths are lowercased. An SBOM over 16 MB skips the GitHub SBOM attestation but
+is still attached and signed as an ORAS referrer.
