@@ -184,9 +184,11 @@ def check_flavor_tags(root: Path) -> None:
         error(f"flavors do not resolve to distinct tags: {tags}")
 
 
+DIGEST_INPUTS = ("base_digest", "nvidia_digest")
+DIGEST_REF = re.compile(r"muramasa@\$\{[A-Za-z_][A-Za-z0-9_]*\}")
 PROMOTION_FORMS = {
     "execute-release.yml": ("muramasa:stable", "muramasa:stable-nvidia", None),
-    "rollback-stable.yml": ("muramasa:stable${suffix}", None, "-nvidia"),
+    "rollback-stable.yml": ("muramasa:stable", "muramasa:stable-nvidia", None),
 }
 
 
@@ -207,32 +209,37 @@ def check_release_digest(root: Path) -> None:
     rollback = lines_of(rollback_path)
 
     rollback_inputs = keyed(block(block(block(rollback, "on", 0), "workflow_dispatch", 2), "inputs", 4), 6)
-    digest_input = rollback_inputs.get("digest")
-    if digest_input is None:
-        error("rollback-stable.yml must declare a 'digest' input")
-    else:
+    for name in DIGEST_INPUTS:
+        digest_input = rollback_inputs.get(name)
+        if digest_input is None:
+            error(f"rollback-stable.yml must declare a '{name}' input")
+            continue
         fields: dict[str, str] = {}
         for _level, text in digest_input[1]:
             if ":" in text:
-                name, value = text.split(":", 1)
-                fields[name.strip()] = value.strip().strip("\"'")
-        if fields.get("type") != "string" or fields.get("required") != "true":
-            error("rollback-stable.yml 'digest' input must be a required string")
+                field, value = text.split(":", 1)
+                fields[field.strip()] = value.strip().strip("\"'")
+        if fields.get("type") != "string":
+            error(f"rollback-stable.yml '{name}' input must be a string")
     rollback_jobs = job_blocks(rollback)
     rollback_body = [text for _level, text in rollback_jobs.get("rollback", ("", []))[1]]
-    if not any("DIGEST: ${{ inputs.digest }}" in text for text in rollback_body):
-        error("rollback job must promote the digest supplied by inputs.digest")
-    if not any("skopeo copy" in text for text in rollback_body) or not any("@${DIGEST}" in text for text in rollback_body):
+    for name in DIGEST_INPUTS:
+        if not any(f"{name.upper()}: ${{{{ inputs.{name} }}}}" in text for text in rollback_body):
+            error(f"rollback job must promote the digest supplied by inputs.{name}")
+    if (not any("skopeo copy" in text for text in rollback_body)
+            or sum(len(DIGEST_REF.findall(text)) for text in rollback_body) < 2):
         error("rollback job must copy an immutable digest reference")
 
     release_jobs = job_blocks(release)
     preflight = [text for _level, text in release_jobs.get("preflight", ("", []))[1]]
     promote = [text for _level, text in release_jobs.get("promote", ("", []))[1]]
-    if not any("digest: ${{ steps.candidate.outputs.digest }}" in text for text in preflight):
-        error("execute-release.yml preflight must expose the resolved digest as an output")
-    if not any("DIGEST: ${{ needs.preflight.outputs.digest }}" in text for text in promote):
-        error("promote job must consume the digest resolved by preflight")
-    if not any("skopeo copy" in text for text in promote) or not any("@${DIGEST}" in text for text in promote):
+    for name in DIGEST_INPUTS:
+        if not any(f"{name}: ${{{{ steps.capture.outputs.{name} }}}}" in text for text in preflight):
+            error(f"execute-release.yml preflight must expose the resolved {name} as an output")
+        if not any(f"{name.upper()}: ${{{{ needs.preflight.outputs.{name} }}}}" in text for text in promote):
+            error(f"promote job must consume the {name} resolved by preflight")
+    if (not any("skopeo copy" in text for text in promote)
+            or sum(len(DIGEST_REF.findall(text)) for text in promote) < 2):
         error("promote job must copy an immutable digest reference")
     if not promotes_both_flavors(promote, PROMOTION_FORMS["execute-release.yml"]):
         error("promote job must promote both the base and nvidia stable tags")

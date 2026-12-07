@@ -409,8 +409,8 @@ class WorkflowCheckerTests(unittest.TestCase):
     def test_promotion_from_mutable_tag_is_rejected(self) -> None:
         self.edit(
             ".github/workflows/execute-release.yml",
-            'src="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${DIGEST}"',
-            'src="docker://ghcr.io/${IMAGE_OWNER}/muramasa:testing"',
+            '          base="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${BASE_DIGEST}"\n',
+            '          base="docker://ghcr.io/${IMAGE_OWNER}/muramasa:testing"\n',
         )
         self.assert_errors(
             self.check(), "promote job must copy an immutable digest reference"
@@ -419,8 +419,9 @@ class WorkflowCheckerTests(unittest.TestCase):
     def test_promote_sha_cannot_drive_promotion(self) -> None:
         self.edit(
             ".github/workflows/execute-release.yml",
-            "          set -euo pipefail\n          test -n \"$DIGEST\"\n",
-            "          set -euo pipefail\n          sha=\"${{ inputs.promote_sha }}\"\n          test -n \"$DIGEST\"\n",
+            '          set -euo pipefail\n          base="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${BASE_DIGEST}"\n',
+            '          set -euo pipefail\n          sha="${{ inputs.promote_sha }}"\n'
+            '          base="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${BASE_DIGEST}"\n',
         )
         self.assert_errors(
             self.check(),
