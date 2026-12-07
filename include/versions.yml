@@ -101,7 +101,6 @@ variables:
   brew-tarball-amd64-sha256: "130848582eed433e85af6fa8c829ddec12ddaa6b18bc037a610b4b8da3c97458"
   brew-tarball-arm64-sha256: "aff477fa0ccbbb467946ed12e1ec6cd7726281e555daa152ef64af8f3106a5e6"
 
-  # --- Tailscale -----------------------------------------------------------
   # Prebuilt CLI/daemon release tarballs pinned by upstream SHA-256. The tarball
   # names embed the version, so each architecture carries its own release pin.
   tailscale-amd64-version: "1.106.4"
