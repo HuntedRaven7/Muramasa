@@ -7,8 +7,12 @@ on:
         description: 'Preflight only (no promotion)'
         type: boolean
         default: true
-      promote_sha:
-        description: 'Optional 40-char commit SHA to promote (recovery)'
+      base_digest:
+        description: 'Reviewed digest to promote on :stable (required for apply)'
+        type: string
+        default: ''
+      nvidia_digest:
+        description: 'Reviewed digest to promote on :stable-nvidia (required for apply)'
         type: string
         default: ''
 
@@ -22,8 +26,8 @@ jobs:
   preflight:
     runs-on: ubuntu-26.04
     outputs:
-      digest: ${{ steps.candidate.outputs.digest }}
-      current: ${{ steps.current.outputs.digest }}
+      base_digest: ${{ steps.capture.outputs.base_digest }}
+      nvidia_digest: ${{ steps.capture.outputs.nvidia_digest }}
     permissions:
       contents: read
       packages: read
@@ -36,27 +40,67 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
       - uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1
-      - name: Current stable digest
-        id: current
+      - name: Capture digests
+        id: capture
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          BASE_DIGEST: ${{ inputs.base_digest }}
+          NVIDIA_DIGEST: ${{ inputs.nvidia_digest }}
         run: |
           set -euo pipefail
-          digest=$(oras manifest fetch "ghcr.io/${IMAGE_OWNER}/muramasa:stable" \
-            --descriptor 2>/dev/null | jq -r '.digest // empty' || true)
-          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
-          echo "current :stable = ${digest:-<none>}"
-      - name: Candidate digest
-        id: candidate
-        run: |
-          set -euo pipefail
-          sha="${{ inputs.promote_sha }}"
-          if [ -n "$sha" ]; then
-            echo "candidate sha = ${sha}"
-            echo "Resolve the build workflow run for ${sha} before applying." >&2
+          valid_digest() {
+            [[ "$1" =~ ^sha256:[0-9a-f]{64}$ ]]
+          }
+          fetch_tag() {
+            oras manifest fetch "ghcr.io/${IMAGE_OWNER}/muramasa$1" --descriptor \
+              | jq -r '.digest // empty'
+          }
+          fetch_reviewed() {
+            local digest="$1" actual
+            actual="$(oras manifest fetch "ghcr.io/${IMAGE_OWNER}/muramasa@${digest}" \
+              --descriptor | jq -r '.digest // empty')"
+            [[ "$actual" == "$digest" ]] || {
+              echo "Reviewed digest ${digest} is not present in ghcr.io/${IMAGE_OWNER}/muramasa" >&2
+              exit 2
+            }
+          }
+
+          testing_base="$(fetch_tag ':testing')"
+          testing_nvidia="$(fetch_tag ':testing-nvidia')"
+          current_base="$(fetch_tag ':stable' || true)"
+          current_nvidia="$(fetch_tag ':stable-nvidia' || true)"
+
+          if [[ "$DRY_RUN" == 'true' ]]; then
+            base="$testing_base"
+            nvidia="$testing_nvidia"
+          else
+            if [[ -z "$BASE_DIGEST" || -z "$NVIDIA_DIGEST" ]]; then
+              echo "Apply requires both reviewed digests: base_digest and nvidia_digest." >&2
+              echo "Run 'just release' first and copy the printed digests." >&2
+              exit 2
+            fi
+            valid_digest "$BASE_DIGEST" || { echo "base_digest must be a full sha256 digest" >&2; exit 2; }
+            valid_digest "$NVIDIA_DIGEST" || { echo "nvidia_digest must be a full sha256 digest" >&2; exit 2; }
+            fetch_reviewed "$BASE_DIGEST"
+            fetch_reviewed "$NVIDIA_DIGEST"
+            base="$BASE_DIGEST"
+            nvidia="$NVIDIA_DIGEST"
           fi
-          digest=$(oras manifest fetch "ghcr.io/${IMAGE_OWNER}/muramasa:testing" \
-            --descriptor | jq -r '.digest')
-          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
-          echo "candidate :testing = ${digest}"
+          valid_digest "$base" || { echo "Could not resolve a valid base digest" >&2; exit 2; }
+          valid_digest "$nvidia" || { echo "Could not resolve a valid NVIDIA digest" >&2; exit 2; }
+
+          {
+            echo '## Release digests'
+            echo '| Flavor | reviewed | current stable | :testing now |'
+            echo '|---|---|---|---|'
+            echo "| base | \`${base}\` | \`${current_base:-<none>}\` | \`${testing_base}\` |"
+            echo "| nvidia | \`${nvidia}\` | \`${current_nvidia:-<none>}\` | \`${testing_nvidia}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$DRY_RUN" != 'true' && ( "$base" != "$testing_base" || "$nvidia" != "$testing_nvidia" ) ]]; then
+            echo ':testing has moved since review; promoting the reviewed digests.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "base_digest=${base}" >> "$GITHUB_OUTPUT"
+          echo "nvidia_digest=${nvidia}" >> "$GITHUB_OUTPUT"
 
   promote:
     needs: preflight
@@ -76,18 +120,18 @@ jobs:
         env:
           OWNER: ${{ github.repository_owner }}
       - uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1
-      - name: Promote both flavors
+      - name: Promote reviewed digests
         env:
-          DIGEST: ${{ needs.preflight.outputs.digest }}
+          BASE_DIGEST: ${{ needs.preflight.outputs.base_digest }}
+          NVIDIA_DIGEST: ${{ needs.preflight.outputs.nvidia_digest }}
         run: |
           set -euo pipefail
-          test -n "$DIGEST"
-          for suffix in "" "-nvidia"; do
-            src="docker://ghcr.io/${IMAGE_OWNER}/muramasa:testing${suffix}"
-            dst="docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable${suffix}"
-            # Re-tag the exact candidate manifest; never rebuild.
-            skopeo copy --all "$src" "$dst"
-          done
+          base="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${BASE_DIGEST}"
+          nvidia="docker://ghcr.io/${IMAGE_OWNER}/muramasa@${NVIDIA_DIGEST}"
+          skopeo inspect "$base" >/dev/null
+          skopeo inspect "$nvidia" >/dev/null
+          skopeo copy --all "$base" "docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable"
+          skopeo copy --all "$nvidia" "docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable-nvidia"
       - name: Generate release notes
         uses: projectbluefin/actions/bootc-build/generate-release-notes@3ab43283cb0ec8bc62aa18208ccc4978a0fd4c44 # v1
         with:
@@ -96,5 +140,8 @@ jobs:
         uses: projectbluefin/actions/bootc-build/create-release@3ab43283cb0ec8bc62aa18208ccc4978a0fd4c44 # v1
         with:
           image: ghcr.io/${{ env.IMAGE_OWNER }}/muramasa
-          digest: ${{ needs.preflight.outputs.digest }}
+          digest: ${{ needs.preflight.outputs.base_digest }}
+          variants-json: >-
+            [{"name":"base","tag":":stable","digest":"${{ needs.preflight.outputs.base_digest }}"},
+             {"name":"nvidia","tag":":stable-nvidia","digest":"${{ needs.preflight.outputs.nvidia_digest }}"}]
           github-token: ${{ secrets.GITHUB_TOKEN }}
