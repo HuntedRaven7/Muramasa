@@ -7,7 +7,8 @@ Muramasa takes the BuildStream approach of Bluefin Dakota and replaces the GNOME
 desktop with a compositor-first stack. It is assembled from pinned source builds
 with [freedesktop-sdk](https://freedesktop-sdk.freedesktop.org/), except for a
 few deliberate prebuilt inputs: Voxtype's signed binary, Valve's pinned Steam
-launcher `.deb`, the pinned Zig toolchain, and Homebrew tarballs. It reuses the
+launcher `.deb`, the pinned Zig toolchain, Homebrew tarballs, and Tailscale's
+pinned CLI/daemon tarballs. It reuses the
 GNOME and Bluefin artifact caches because they are FSDK-based too.
 
 > The shell layer is intentionally not configured in this repository.
@@ -24,8 +25,8 @@ GNOME and Bluefin artifact caches because they are FSDK-based too.
 - **WC tooling:** rofi, wl-clipboard, wtype, mako, swayosd, playerctl, grim +
   slurp, PipeWire/WirePlumber, portals, polkit, GNOME Keyring
 - **Applications:** kitty, Nautilus, Voxtype (signed prebuilt AVX2/CPU binary)
-- **System:** OGC kernel, systemd-boot + signed-ready UKI, firewalld,
-  x86-64-v3 builds on x86_64
+- **System:** OGC kernel, systemd-boot + signed-ready UKI, firewalld, Tailscale
+  CLI/daemon (pinned prebuilt tarballs), x86-64-v3 builds on x86_64
 - **Container tooling:** Homebrew (Dakota-style) with Docker available through
   `ujust install-docker`; podman remains available for daemonless workflows
 - **Application store:** Flatpark remote plus Bazaar preinstalled on first boot
