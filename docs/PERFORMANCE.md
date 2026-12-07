@@ -1,12 +1,12 @@
 # Chunked multi-runner builds (design)
 
-Status: design only. Nothing here is implemented. This document lands no workflow, element, or pin change.
+Status: design only.
 
 ## Root cause
 
 `image` builds `oci/muramasa.bst` — roughly 1,136 elements — on one runner (`.github/workflows/build.yml:61-64`). The in-step budget is 270m inside a 360m job limit (`docs/CACHE.md:56-60`). No run finishes, so the push step unsets `BST_CACHE_KEY` and publishes only a rolling per-flavor `-partial` archive (`.github/workflows/build.yml:284-291`, `scripts/bst-cache-oci.sh:21-24`). Every attempt restores a ~20 GB partial archive, rechecks thousands of element states, then times out. Serializing the whole graph on one runner is the bottleneck; a longer timeout only delays the same result.
 
-Read-only research of the reference multi-runner design confirms the shape of the fix: bound the build *inside* the step, push cache on `if: always()`, and give each parallel slice its own cache tag. A job-level `timeout-minutes` kill discards work because the push step never runs.
+Bound the build *inside* the step, push cache on `if: always()`, and give each parallel slice its own cache tag. A job-level `timeout-minutes` kill discards work because the push step never runs.
 
 ## Target architecture
 
