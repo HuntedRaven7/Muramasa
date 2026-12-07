@@ -176,20 +176,20 @@ jobs:
           if [ "${BUILD_SIGNING:-false}" = "true" ]; then
             SIGN_ARGS="-o secure_boot_signing true"
           fi
-          # A 270-minute soft budget leaves time for the final cache archive
-          # and push inside the 360-minute job limit. Exit 124 is a checkpoint,
-          # not a build failure.
+          # Build up to four elements in parallel so a cold graph advances
+          # faster inside the soft budget. Exit 124 still saves a checkpoint
+          # but skips image export and push; see docs/CACHE.md.
           set +e
           if [ "${{ matrix.flavor.nvidia }}" = "true" ]; then
             timeout --signal=TERM --kill-after=60 270m \
-              just bst --on-error quit $SIGN_ARGS -o nvidia true build oci/muramasa.bst
+              just bst --on-error quit --builders 4 --max-jobs 4 $SIGN_ARGS -o nvidia true build oci/muramasa.bst
             BUILD_RC=$?
             if [ "$BUILD_RC" -eq 0 ]; then
               just bst -o nvidia true artifact checkout oci/muramasa.bst --directory /src/.build-out
             fi
           else
             timeout --signal=TERM --kill-after=60 270m \
-              just bst --on-error quit $SIGN_ARGS build oci/muramasa.bst
+              just bst --on-error quit --builders 4 --max-jobs 4 $SIGN_ARGS build oci/muramasa.bst
             BUILD_RC=$?
             if [ "$BUILD_RC" -eq 0 ]; then
               just bst artifact checkout oci/muramasa.bst --directory /src/.build-out
