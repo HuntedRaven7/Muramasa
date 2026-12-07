@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source=tests/shell/base-test.sh
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
 
 cache="$HOME/.cache/buildstream"
