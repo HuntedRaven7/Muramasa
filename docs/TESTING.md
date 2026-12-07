@@ -61,9 +61,15 @@ as a separate "Shell fixture tests" step.
 
 ```sh
 just doctor                    # host prerequisites; fails if any are missing
+just track-matrix              # read-only pin table after `just track`
 just e2e                       # local Umbriel smoke against a local image
 IMAGE=... ./testsuite/smoke.sh # point at a published image
+just boot-test                 # optional ephemeral VM boot; skips without bcvk/qemu
 ```
+
+`just boot-test` is not a required CI check; `bcvk` and `qemu-system-x86_64`
+are host-only capabilities and the local boot path is unverified where those
+tools are absent. `just test` also runs the fixture-based shell tests above.
 
 `PODMAN` overrides the Podman command in the smoke, image-diff and image-content
 checks (default `podman`, e.g. `PODMAN="sudo podman"`).

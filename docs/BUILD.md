@@ -104,6 +104,18 @@ never commits, pushes or opens a PR. Use `--tracked FILE` on the script, or
 baseline; a real `HEAD` (or `--base`) is required, so an inconclusive input is
 an error rather than a false "no changes".
 
+## Optional boot check
+
+`just boot-test` boots the locally built `muramasa:latest` image in an ephemeral
+VM, waits for SSH, and checks `bootc status` and the kernel. It needs `bcvk` and
+`qemu-system-x86_64` on the host and a local image from `just build`; no GHCR
+write is involved. If either tool is missing it prints `SKIP boot-test: ...`
+and exits 0. The recipe is a local convenience and is deliberately **not** a
+required CI check. `BOOT_TEST_TIMEOUT` (default 120s), `BOOT_TEST_RAM` and
+`BOOT_TEST_CPUS` tune the run; the VM is removed on exit. The boot path could
+not be exercised in an environment without bcvk/qemu; verify it locally before
+relying on it.
+
 ## Known prerequisites for a first green build
 
 The element graph is structured after Dakota and Mjolnir. On a fresh checkout,
