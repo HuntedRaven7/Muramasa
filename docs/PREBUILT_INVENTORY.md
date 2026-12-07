@@ -1,10 +1,10 @@
 # Prebuilt binary replacement inventory
 
-Research only. This branch changes no element, pin, CI workflow, or image behavior. It records candidates for **future, separate PRs** — one component per PR, with `just track`, image checks, and doc updates in that PR.
+This branch changes no element, pin, CI workflow, or image behavior. It records candidates for **future, separate PRs** — one component per PR, with `just track`, image checks, and doc updates in that PR.
 
 ## Method and limits
 
-At base `335fd81`, I queried both flavors with `bst show --deps all --format '%{name}||%{kind}||%{state}' oci/muramasa.bst` (base and `-o nvidia true`). Both graphs have 64 local elements; the flavor difference is only the already-prebuilt NVIDIA driver stack. The 1,100+ junction elements come from FSDK/GNOME and are normally pulled as cached artifacts, not compiled here.
+At base `335fd81`, `bst show --deps all --format '%{name}||%{kind}||%{state}' oci/muramasa.bst` was run for both flavors (base and `-o nvidia true`). Both graphs have 64 local elements; the flavor difference is only the already-prebuilt NVIDIA driver stack. The 1,100+ junction elements come from FSDK/GNOME and are normally pulled as cached artifacts, not compiled here.
 
 **No timing was measured.** No build was run. Ranking is qualitative: number of source modules, language/toolchain weight, and how cleanly an upstream binary exists. "Fetch needed"/"buildable" states below are graph state, not duration.
 
