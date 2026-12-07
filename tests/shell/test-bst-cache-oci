@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
+
+cache="$HOME/.cache/buildstream"
+
+BST_CACHE_REF=registry/cache BST_CACHE_KEY=complete \
+  "$ROOT/scripts/bst-cache-oci.sh" pull >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"
+assert_eq "complete pull exit status" 0 "$?"
+assert_contains "complete key restored" "Restored cache from complete" "$(cat "$TEST_TMP/stdout")"
+[ -f "$cache/.bst-cache-complete" ] || fail "complete marker missing after restore"
+ok "complete marker present after restore"
+[ ! -e "$cache/buildstream-cache.tar.zst" ] || fail "archive left in cache dir"
+ok "archive removed after restore"
+
+rm -rf "$cache"
+: >"$STUB_LOG"
+BST_CACHE_REF=registry/cache BST_CACHE_KEY=complete BST_CACHE_LATEST_KEY=partial \
+  STUB_COMPLETE_MARKER=0 \
+  "$ROOT/scripts/bst-cache-oci.sh" pull >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"
+assert_eq "untrusted complete pull exit status" 0 "$?"
+assert_contains "untrusted complete is rejected" "not trusting it as complete" "$(cat "$TEST_TMP/stderr")"
+assert_contains "fallback key restored" "Restored cache from partial" "$(cat "$TEST_TMP/stdout")"
+[ ! -e "$cache/.bst-cache-complete" ] || fail "partial snapshot inherited complete marker"
+ok "partial snapshot has no complete marker"
+assert_contains "fallback used" "oras pull registry/cache:partial" "$(cat "$STUB_LOG")"
+
+rm -rf "$cache"
+: >"$STUB_LOG"
+BST_CACHE_REF=registry/cache "$ROOT/scripts/bst-cache-oci.sh" pull \
+  >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"
+assert_eq "cold start exit status" 0 "$?"
+assert_contains "cold start reported" "No cache keys configured; starting cold" "$(cat "$TEST_TMP/stdout")"
+assert_eq "no registry calls on cold start" "" "$(cat "$STUB_LOG")"
+
+if BST_CACHE_REF=registry/cache "$ROOT/scripts/bst-cache-oci.sh" fetch \
+  >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"; then
+  status=0
+else
+  status=$?
+fi
+assert_eq "unknown action exit status" 2 "$status"
+assert_contains "unknown action usage" "usage:" "$(cat "$TEST_TMP/stderr")"

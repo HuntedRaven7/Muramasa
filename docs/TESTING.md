@@ -41,6 +41,22 @@ The intent is also documented as behave scenarios in
 `testsuite/features/umbriel-smoke.feature`. The live headless check lives in
 `testsuite/session.sh` and is driven from `testsuite/smoke.sh`.
 
+## Fixture-based shell tests
+
+`tests/shell/run` discovers and runs every executable `tests/shell/test-*`
+file. Each test sources `base-test.sh`, which sets `ROOT` to the repository
+root, gives the test a private fake `HOME` with an exit-time cleanup, and puts
+`tests/shell/fixtures/bin` first on `PATH`. Stubs for `podman`, `oras`, `tar`
+and a compositor stand in for the real tools; fixture session environments live
+in `tests/shell/fixtures/`.
+
+The tests exercise `scripts/image-diff.sh`, `scripts/bst-cache-oci.sh` and
+`testsuite/session.sh` through their observable results: diff file contents,
+cache restore and marker handling, and PASS/FAIL lines for good and bad inputs.
+They need no built image, network or registry writes. `just test` runs them,
+and the `validate` job in `.github/workflows/build.yml` runs the same command
+as a separate "Shell fixture tests" step.
+
 ## Running and gating
 
 ```sh

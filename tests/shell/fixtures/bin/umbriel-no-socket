@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Compositor that never creates a socket, for the session timeout path.
+exec sleep 30

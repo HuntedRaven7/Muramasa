@@ -98,6 +98,7 @@ lint:
 test: check-pins bst-lint
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py
+    bash tests/shell/run
 
 # Full image content assertions (requires a built image).
 test-image image="{{image_name}}:{{image_tag}}":

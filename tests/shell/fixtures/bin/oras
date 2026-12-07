@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Fake OCI registry: artifacts are local files under the requested --output.
+set -euo pipefail
+printf 'oras %s\n' "$*" >>"$STUB_LOG"
+
+case "${1:-}" in
+  login) exit 0 ;;
+  push) exit 0 ;;
+  pull)
+    shift
+    ref="$1"
+    shift
+    output=""
+    previous=""
+    for arg in "$@"; do
+      [ "$previous" = --output ] && output="$arg"
+      previous="$arg"
+    done
+    [ -n "$output" ] || {
+      printf 'oras pull without --output\n' >&2
+      exit 64
+    }
+    case "$ref" in
+      *complete* | *partial*)
+        mkdir -p "$output"
+        : >"$output/cas-object"
+        printf 'stub archive\n' >"$output/buildstream-cache.tar.zst"
+        # The marker is in the archive only for a complete snapshot.
+        if [ "${STUB_COMPLETE_MARKER:-1}" = 1 ]; then
+          : >"$output/.bst-cache-complete"
+        fi
+        ;;
+      *) exit 1 ;;
+    esac
+    ;;
+  *)
+    printf 'unexpected oras call: %s\n' "$*" >&2
+    exit 64
+    ;;
+esac

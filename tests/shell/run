@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run every fixture-based shell test under tests/shell/.
+set -uo pipefail
+
+here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+failed=0
+
+for test in "$here"/test-*; do
+  [ -x "$test" ] || continue
+  printf '\n== %s ==\n' "${test##*/}"
+  if bash "$test"; then
+    :
+  else
+    failed=$((failed + 1))
+  fi
+done
+
+if [ "$failed" -ne 0 ]; then
+  printf '%d shell test file(s) failed\n' "$failed" >&2
+  exit 1
+fi
+printf 'all shell fixture tests passed\n'

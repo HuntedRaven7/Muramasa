@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
+
+out="$TEST_TMP/diff.md"
+
+STUB_PODMAN_EXISTS=0 "$ROOT/scripts/image-diff.sh" old new "$out" >"$TEST_TMP/stdout"
+assert_eq "diff exit status" 0 "$?"
+assert_contains "diff result" "stub image diff: old -> new" "$(cat "$out")"
+assert_contains "output reported" "wrote $out" "$(cat "$TEST_TMP/stdout")"
+assert_contains "podman diff called" "podman image diff old new" "$(cat "$STUB_LOG")"
+
+: >"$out"
+: >"$STUB_LOG"
+STUB_PODMAN_EXISTS=1 "$ROOT/scripts/image-diff.sh" old new "$out" >"$TEST_TMP/stdout"
+assert_eq "missing old image exit status" 0 "$?"
+assert_contains "missing old image is recorded" "(old image not available locally)" "$(cat "$out")"
+assert_not_contains "no diff on missing old image" "stub image diff" "$(cat "$out")"
+
+if STUB_PODMAN_EXISTS=2 "$ROOT/scripts/image-diff.sh" old new "$out" >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"; then
+  status=0
+else
+  status=$?
+fi
+assert_eq "podman failure exit status" 2 "$status"
+assert_contains "podman failure is reported" "failed to check old image with podman" "$(cat "$TEST_TMP/stderr")"

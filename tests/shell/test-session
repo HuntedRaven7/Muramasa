@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/base-test.sh"
+
+session="$ROOT/testsuite/session.sh"
+envfile="$ROOT/tests/shell/fixtures/session.env"
+
+SESSION_ENV="$envfile" WAIT_SECONDS=3 bash "$session" >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"
+assert_eq "headless session exit status" 0 "$?"
+assert_contains "session passed" "PASS  compositor started headless" "$(cat "$TEST_TMP/stdout")"
+assert_contains "wayland socket found" "wayland-0" "$(cat "$TEST_TMP/stdout")"
+
+if SESSION_ENV="$ROOT/tests/shell/fixtures/session-bad.env" WAIT_SECONDS=1 \
+  bash "$session" >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"; then
+  status=0
+else
+  status=$?
+fi
+assert_eq "wrong session type exit status" 1 "$status"
+assert_contains "wrong session type reported" "XDG_SESSION_TYPE='x11'" "$(cat "$TEST_TMP/stderr")"
+
+if SESSION_ENV="$TEST_TMP/no-such.env" WAIT_SECONDS=1 \
+  bash "$session" >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"; then
+  status=0
+else
+  status=$?
+fi
+assert_eq "missing session env exit status" 1 "$status"
+assert_contains "missing session env reported" "missing or unreadable" "$(cat "$TEST_TMP/stderr")"
+
+if SESSION_ENV="$envfile" COMPOSITOR=umbriel-no-socket WAIT_SECONDS=1 \
+  bash "$session" >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"; then
+  status=0
+else
+  status=$?
+fi
+assert_eq "missing socket exit status" 1 "$status"
+assert_contains "missing socket reported" "no Wayland socket appeared" "$(cat "$TEST_TMP/stderr")"
