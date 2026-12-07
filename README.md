@@ -58,7 +58,7 @@ BuildStream runs inside a pinned FSDK `bst2` container through `just`; it is not
 installed on the host.
 
 ```sh
-just validate                 # pins + element graph
+just validate                 # structural lint + pins + element graph
 just build                    # default flavor
 just flavor-build nvidia      # NVIDIA flavor
 just lint                     # bootc container lint

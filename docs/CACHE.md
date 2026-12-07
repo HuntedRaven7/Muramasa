@@ -76,6 +76,15 @@ Plugin junctions are pinned to Dakota's versions (`buildstream-plugins` 2.8.0
 and `buildstream-plugins-community` 2.4.0) so GBM's plugin declarations resolve
 with matching keys. `cache-clean.yml` prunes old cache tags.
 
+## Build estimate
+
+After restoring the per-flavor cache, the image job pipes
+`bst show --deps all --format '%{name}||%{state}'` through
+`bst-local-cache.py states --summary` to append cached-vs-needed counts and the
+list of elements still to build to the job summary. `just cache-status` prints
+the same counts locally. The estimate is informational; it does not change the
+cache key or the soft-budget behavior.
+
 ## Local use
 
 ```sh
