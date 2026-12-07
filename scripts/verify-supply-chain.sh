@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Verify the supply-chain proofs on a promoted image pair.
-# Shared by `just verify` and rollback-stable.yml. Read-only: never moves tags.
 set -euo pipefail
 
 usage() {
