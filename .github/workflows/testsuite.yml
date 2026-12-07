@@ -60,7 +60,7 @@ jobs:
             -u "${{ github.actor }}" --password-stdin
       - name: Pull image
         run: sudo podman pull "${{ github.event.inputs.image || 'ghcr.io/huntedraven7/muramasa:testing' }}"
-      - name: Run Mango smoke checks
+      - name: Run Mango smoke and session checks
         env:
           IMAGE: ${{ github.event.inputs.image || 'ghcr.io/huntedraven7/muramasa:testing' }}
         run: testsuite/smoke.sh
