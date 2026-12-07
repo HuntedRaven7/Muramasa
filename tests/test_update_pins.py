@@ -8,12 +8,14 @@ without rewriting include/versions.yml.
 from __future__ import annotations
 
 import importlib.util
+import io
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -64,6 +66,7 @@ class UpdatePinsTest(unittest.TestCase):
             check=True,
         )
         subprocess.run(["git", "-C", str(repo), "tag", "v1.0.0"], check=True)
+        subprocess.run(["git", "-C", str(repo), "tag", "v1.0.0.dev0"], check=True)
         self.sha = subprocess.run(
             ["git", "-C", str(repo), "rev-parse", "HEAD"],
             check=True,
@@ -73,7 +76,8 @@ class UpdatePinsTest(unittest.TestCase):
         self.source = (str(repo), "tag", "v1.0.0", "commit")
 
     def run_updater(self, *args: str) -> int:
-        with mock.patch.object(sys, "argv", ["update-pins.py", *args]):
+        argv = ["update-pins.py", *args]
+        with mock.patch.object(sys, "argv", argv), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             return self.updater.main()
 
     def pinned(self) -> str:
@@ -101,6 +105,12 @@ class UpdatePinsTest(unittest.TestCase):
         self.updater.SOURCES = {"test-ref": self.source}
         self.assertEqual(self.run_updater(), 0)
         self.assertEqual(self.run_updater("--check"), 0)
+
+    def test_stable_tag_wins_over_prerelease(self) -> None:
+        described = self.updater.resolve_ref(
+            str(self.root / "repo"), "tag", "v*", "describe"
+        )
+        self.assertEqual(described, f"v1.0.0-0-g{self.sha}")
 
     def test_missing_pin_is_nonzero(self) -> None:
         self.updater.SOURCES = {"absent-ref": self.source}

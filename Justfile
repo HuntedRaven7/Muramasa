@@ -98,6 +98,7 @@ lint:
 test: check-pins bst-lint
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py
+    PYTHONDONTWRITEBYTECODE=1 python3 tests/test_update_pins.py
 
 # Full image content assertions (requires a built image).
 test-image image="{{image_name}}:{{image_tag}}":
@@ -106,16 +107,9 @@ test-image image="{{image_name}}:{{image_tag}}":
 image-diff old="{{registry}}/muramasa:testing" new="localhost/muramasa:latest" out="image-diff.md":
     ./scripts/image-diff.sh "{{old}}" "{{new}}" "{{out}}"
 
-# Re-track every mutable source. Review the resulting diff before merging.
+# Resolve tracked git refs into include/versions.yml. Review the resulting diff before merging.
 track:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    shopt -s globstar nullglob
-    echo "Re-tracking sources. Review include/versions.yml afterwards."
-    for e in elements/**/*.bst; do
-      echo "== $e"
-      just bst -o arch x86_64 source track "$e" || true
-    done
+    python3 scripts/update-pins.py
 
 # Cut a stable release by promoting reviewed digests for both flavors.
 release *ARGS:
