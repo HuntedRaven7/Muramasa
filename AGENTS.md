@@ -10,9 +10,9 @@ shell configuration files to this repository**.
 - Never add a Quickshell config, QML file, or shell autostart unit. Source build
   recipes named `elements/compositor/quickshell.bst` are the only exception.
 - Every third-party artifact is pinned in `include/versions.yml`. Use
-  `just track` to re-track every `.bst` element with a `track:` source across
-  the whole element tree, review the diff, then open a PR. No mutable refs in
-  elements.
+  `just track` to resolve the tracked git refs and rewrite their pins, review
+  the diff, then open a PR. The weekly `auto-pins` workflow runs the same
+  updater. No mutable refs in elements; see `docs/UPDATES.md`.
 - **Every change that affects the image, CI, tests, or developer workflow must
   update the relevant documentation in the same PR.** No exceptions: if a
   component is added, removed, or reconfigured, update `docs/`, `README.md`,

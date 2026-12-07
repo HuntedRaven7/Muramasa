@@ -86,13 +86,14 @@ PRs run everything up to and including the scan, but do not push or sign.
 
 ## Updating sources
 
-`just track` re-tracks every `.bst` element with a `track:` source across the
-whole element tree — junctions and every subdirectory included — and prints the
-changes to `include/versions.yml`. The recipe uses a recursive glob rather than
-a hand-written path list, so newly added tracked elements are covered without
-editing it. Review and commit the diff; the weekly `auto-pins` workflow uses the
-same whole-tree coverage and opens a PR automatically. Never hand-edit a hash
-without verifying its origin.
+`just track` runs `scripts/update-pins.py`, which resolves the tracked git refs
+and rewrites their values in `include/versions.yml`. Use
+`python3 scripts/update-pins.py --check` to see whether pins are stale without
+writing them. The script fails if a ref cannot be resolved, so a broken update
+cannot pass silently. The weekly `auto-pins` workflow runs the same updater and
+opens a PR when the pins change. Review and commit the diff; never hand-edit a
+hash without verifying its origin. HTTP-delivered checksums are updated by
+hand. See `docs/UPDATES.md` for the full mechanism.
 
 ## Known prerequisites for a first green build
 
