@@ -1,8 +1,6 @@
 #!/bin/bash
-# ujust-hook: run owner-owned hooks for a ujust lifecycle event.
 # Hooks live in ~/.config/muramasa/hooks/<event>.d/ and are never shipped by
-# the image. Only executable files are run; failures are reported but do not
-# stop later hooks or the recipe that invoked them.
+# the image.
 set -euo pipefail
 
 if (( $# < 1 )); then

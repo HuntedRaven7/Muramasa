@@ -1,5 +1,4 @@
 #!/bin/bash
-# ujust-done: check or record a completed ujust step under the owner's state.
 # Markers live in ~/.local/state/muramasa/done/<name> and are never shipped.
 # ensure uses noclobber so concurrent invocations cannot both claim a step.
 set -euo pipefail
