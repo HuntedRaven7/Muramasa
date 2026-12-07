@@ -52,11 +52,9 @@ cache-push:
 bst-lint *ARGS:
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/bst-lint.py {{ARGS}}
 
-# Offline unit tests for host-side scripts; no image, network or BuildStream.
 unit-tests:
     PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_scripts.py' -v
 
-# Offline consistency checks for workflows and branch protection.
 check-workflows:
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/check_workflows.py
 

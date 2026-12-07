@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Offline unit tests for the host-side scripts.
-
-No image, network, BuildStream or container is needed. Each test injects a bad
-fixture into a temporary tree and asserts the script's observable exit status
-and output, never its internals.
-"""
+"""Offline unit tests for the host-side scripts."""
 from __future__ import annotations
 
 import hashlib
@@ -135,7 +130,6 @@ class BstLintTests(unittest.TestCase):
 
 
 class CheckPinsTests(unittest.TestCase):
-    """Run check-pins.py from a disposable git tree with a copied pin file."""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="check-pins-test-")
@@ -244,7 +238,6 @@ class FakeResponse:
 
 
 class CacheHelperTests(unittest.TestCase):
-    """Stub the registry and tar calls; assert digest and Range behavior."""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="bst-cache-test-")
@@ -343,7 +336,6 @@ class CacheHelperTests(unittest.TestCase):
 
 
 class WorkflowCheckerTests(unittest.TestCase):
-    """Copy the workflow tree to /tmp and inject metadata drift."""
 
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="check-workflows-test-")

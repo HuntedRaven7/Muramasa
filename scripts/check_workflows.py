@@ -43,7 +43,6 @@ def error(message: str) -> None:
 
 
 def lines_of(path: Path) -> list[tuple[int, str]]:
-    """Return (indent, text) pairs, skipping blanks and whole-line comments."""
     out: list[tuple[int, str]] = []
     for raw in path.read_text(encoding="utf-8").splitlines():
         stripped = raw.strip()
@@ -54,7 +53,6 @@ def lines_of(path: Path) -> list[tuple[int, str]]:
 
 
 def block(lines: list[tuple[int, str]], key: str, indent: int) -> list[tuple[int, str]]:
-    """Return the lines nested under ``key:`` at exactly ``indent`` spaces."""
     for index, (level, text) in enumerate(lines):
         if level != indent or text != f"{key}:":
             continue
@@ -66,7 +64,6 @@ def block(lines: list[tuple[int, str]], key: str, indent: int) -> list[tuple[int
 
 
 def keyed(lines: list[tuple[int, str]], indent: int) -> dict[str, tuple[str, list[tuple[int, str]]]]:
-    """Map simple ``key:`` lines at ``indent`` to (whole line, child block)."""
     out: dict[str, tuple[str, list[tuple[int, str]]]] = {}
     for index, (level, text) in enumerate(lines):
         if level != indent or not text.endswith(":"):
@@ -86,7 +83,6 @@ def job_blocks(lines: list[tuple[int, str]]) -> dict[str, tuple[str, list[tuple[
 
 
 def flavors_of(job_lines: list[tuple[int, str]]) -> list[dict[str, str]]:
-    """Read ``strategy.matrix.flavor`` entries as plain string fields."""
     strategy = block(job_lines, "strategy", 4)
     matrix = block(strategy, "matrix", 6)
     flavor_lines = block(matrix, "flavor", 8)
@@ -188,16 +184,20 @@ def check_flavor_tags(root: Path) -> None:
         error(f"flavors do not resolve to distinct tags: {tags}")
 
 
-def promotes_both_flavors(texts: list[str]) -> bool:
-    """Accept explicit stable tags or a suffix loop that includes -nvidia."""
+PROMOTION_FORMS = {
+    "execute-release.yml": ("muramasa:stable", "muramasa:stable-nvidia", None),
+    "rollback-stable.yml": ("muramasa:stable${suffix}", None, "-nvidia"),
+}
+
+
+def promotes_both_flavors(texts: list[str], forms: tuple[str, str | None, str | None]) -> bool:
     joined = "\n".join(texts)
-    if "muramasa:stable" not in joined:
+    base, explicit, suffix = forms
+    if base not in joined:
         return False
-    if "muramasa:stable-nvidia" in joined:
+    if explicit and explicit in joined:
         return True
-    return "muramasa:stable${suffix}" in joined and bool(
-        re.search(r"-nvidia", joined)
-    )
+    return suffix is not None and suffix in joined
 
 
 def check_release_digest(root: Path) -> None:
@@ -234,9 +234,9 @@ def check_release_digest(root: Path) -> None:
         error("promote job must consume the digest resolved by preflight")
     if not any("skopeo copy" in text for text in promote) or not any("@${DIGEST}" in text for text in promote):
         error("promote job must copy an immutable digest reference")
-    if not promotes_both_flavors(promote):
+    if not promotes_both_flavors(promote, PROMOTION_FORMS["execute-release.yml"]):
         error("promote job must promote both the base and nvidia stable tags")
-    if not promotes_both_flavors(rollback_body):
+    if not promotes_both_flavors(rollback_body, PROMOTION_FORMS["rollback-stable.yml"]):
         error("rollback job must promote both the base and nvidia stable tags")
 
     for workflow, jobs in ((release_path, release_jobs), (rollback_path, rollback_jobs)):
