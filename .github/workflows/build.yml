@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.13'
+      - name: Install Python dependencies
+        run: python3 -m pip install 'pyyaml==6.0.2'
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2
         with:
           tool: just
@@ -48,9 +50,7 @@ jobs:
       - name: Python syntax
         run: python3 -m compileall -q scripts tests
       - name: Release workflow simulation
-        run: |
-          python3 -m pip install 'pyyaml==6.0.2'
-          python3 tests/test_release_workflows.py
+        run: python3 tests/test_release_workflows.py
       - name: BuildStream graph
         run: |
           podman run --rm --privileged --device /dev/fuse --network=host \
