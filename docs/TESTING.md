@@ -26,7 +26,7 @@ asserts:
 - no wallpaper manager and no shell configuration
 - Ly service, Tokyo Night config, tty1 enablement and the Secure Boot certificate
 - the wlroots portal backend
-- a live Mango session: `testsuite/session.sh` starts the compositor with
+- a live Umbriel session: `testsuite/session.sh` starts the compositor with
   `WLR_BACKENDS=headless` and `WLR_RENDERER=pixman` in a private runtime
   directory, waits for a `wayland-*` socket, and checks that the running
   process has `XDG_SESSION_TYPE=wayland`

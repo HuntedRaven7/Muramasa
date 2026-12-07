@@ -83,9 +83,9 @@ done
 # script is piped into the image so no extra file has to be mounted.
 session_check="$(dirname "$0")/session.sh"
 if "${podman_cmd[@]}" run --rm -i --entrypoint /bin/bash "$IMAGE" -s <"$session_check"; then
-  printf 'PASS  Mango session starts headlessly and publishes a Wayland socket\n'
+  printf 'PASS  Umbriel session starts headlessly and publishes a Wayland socket\n'
 else
-  printf 'FAIL  Mango session starts headlessly and publishes a Wayland socket\n' >&2
+  printf 'FAIL  Umbriel session starts headlessly and publishes a Wayland socket\n' >&2
   failures=$((failures + 1))
 fi
 
