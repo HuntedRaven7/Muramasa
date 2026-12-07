@@ -34,10 +34,17 @@ config:
     set -eu
     # BuildStream verifies the source `ref` above. Cross-check it against the
     # upstream signed manifest as a second independent provenance check.
-    expected=$(awk -v v="%{voxtype-version}" -v arch="%{arch}" '
-      $2 ~ ("voxtype-" v "-linux-" (arch == "x86_64" ? "x86_64" : "aarch64")) {
-        print $1; exit
-      }' SHA256SUMS.txt)
+    # Upstream publishes several binaries per architecture; match the exact
+    # asset from the source URL, not a prefix that can pick a different one.
+    case "%{arch}" in
+      x86_64)  asset="voxtype-%{voxtype-version}-linux-x86_64-avx2" ;;
+      aarch64) asset="voxtype-%{voxtype-version}-linux-aarch64-cpu" ;;
+    esac
+    expected=$(awk -v asset="$asset" '$2 == asset { print $1; exit }' SHA256SUMS.txt)
+    [ -n "$expected" ] || {
+      echo "voxtype asset $asset missing from signed SHA256SUMS.txt" >&2
+      exit 1
+    }
     case "%{arch}" in
       x86_64)  pinned='%{voxtype-amd64-sha256}' ;;
       aarch64) pinned='%{voxtype-arm64-sha256}' ;;

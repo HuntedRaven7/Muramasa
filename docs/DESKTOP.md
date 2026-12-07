@@ -42,6 +42,10 @@ start it from your Umbriel config if desired.
 | Files | Nautilus |
 | Voice | Voxtype (signed AVX2 prebuilt) |
 
+Voxtype's checksum guard matches the exact upstream asset name (`-avx2` on
+x86-64, `-cpu` on aarch64); several similarly named binaries share the signed
+manifest, so a prefix match can select the wrong checksum.
+
 ## Gaming
 
 The OGC kernel is shared by both flavors. gamescope and native Steam are
