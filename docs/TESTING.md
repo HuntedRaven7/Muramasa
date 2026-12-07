@@ -41,6 +41,33 @@ The intent is also documented as behave scenarios in
 `testsuite/features/umbriel-smoke.feature`. The live headless check lives in
 `testsuite/session.sh` and is driven from `testsuite/smoke.sh`.
 
+## Offline gates
+
+Two fast checks run before the image build in the `validate` PR check, and in
+both `just validate` and `just test`:
+
+- `tests/test_scripts.py` (`just unit-tests`) drives `bst-lint.py`,
+  `check-pins.py` and the cache helper through injected fixtures and stubbed
+  registry calls. It asserts observable exit status and output; it needs no
+  BuildStream, container, network or built image.
+- `scripts/check_workflows.py` (`just check-workflows`) compares the required
+  contexts in `.github/branch-protection/testing.json` with the jobs published by
+  pull-request workflows, expanding both build matrix flavors. It also checks
+  that each flavor pushes to its own tag, that release and rollback promote a
+  resolved digest rather than a mutable `:testing` tag or `promote_sha`, and that
+  every `secrets.<NAME>` used in a workflow is documented in `docs/`,
+  `README.md` or `AGENTS.md`.
+
+Both gates use only the Python standard library. They need `python3` and `git`;
+`bst-lint.py` keeps its existing PyYAML prerequisite (`docs/BUILD.md`). To run
+them without the BuildStream graph step:
+
+```sh
+just unit-tests
+just check-workflows
+just test
+```
+
 ## Running and gating
 
 ```sh

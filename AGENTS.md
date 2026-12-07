@@ -21,7 +21,9 @@ shell configuration files to this repository**.
 - Both GPU flavors are built from this one tree: `nvidia=false` (default) and
   `nvidia=true`. Never fork the element graph for a flavor.
 - `testing` is the primary/default branch. `stable` is the promotion branch: a
-  digest is promoted there, never rebuilt.
+  digest is promoted there, never rebuilt. Release and rollback promote the
+  exact digests resolved from `:testing`; `promote_sha` is a diagnostic hint only
+  and must never select an image.
 - **Everything goes through a pull request.** Never push commits directly to
   `testing` or `stable`, and never force-push either branch. Open a PR from a
   topic branch, let CI pass, and squash-merge. Branch protection enforces this;
@@ -35,8 +37,8 @@ shell configuration files to this repository**.
 | `elements/` | BuildStream element graph (FSDK junction, base, compositor, tooling, gaming, OCI) |
 | `files/` | Static configuration installed by `files/*.bst` elements |
 | `include/` | Aliases, pins and flavor variables included by `project.conf` |
-| `scripts/` | Cache transport, pin checks, image diff helpers |
-| `tests/` | Content assertions run in CI |
+| `scripts/` | Cache transport, pin checks, workflow consistency, image diff helpers |
+| `tests/` | Offline script unit tests and image content assertions |
 | `testsuite/` | Shared E2E wrapper and Umbriel-specific smoke checks |
 | `.agents/skills/` | Task-specific guidance for coding agents |
 | `.github/workflows/` | Build, quality, cache cleanup, release automation |
@@ -46,13 +48,22 @@ shell configuration files to this repository**.
 
 ```sh
 just doctor            # host prerequisites (optional)
-just validate          # structural lint + pin check + BuildStream graph
+just validate          # structural lint, offline gates, pin check, BuildStream graph
 just build             # build and export oci/muramasa.bst
 just flavor-build nvidia
 just lint              # bootc container lint
-just test              # host-side static checks
+just unit-tests        # offline script unit tests (no image or network)
+just check-workflows   # offline workflow and branch-protection consistency
+just test              # host-side static checks plus both offline gates
 just test-image        # image content assertions
 ```
+
+`tests/test_scripts.py` runs host scripts against injected fixtures in `/tmp` and
+asserts their exit status and output. `scripts/check_workflows.py` checks that
+required contexts match PR workflow jobs for both flavors, each flavor pushes to
+its tag, release and rollback promote a resolved digest rather than a mutable
+tag or `promote_sha`, and every workflow secret is documented. Both gates use
+only the standard library and run before the multi-hour image builds in CI.
 
 BuildStream runs inside the pinned FSDK `bst2` container. BST is not installed
 on the host. Set `PODMAN=sudo podman` if your user needs elevated storage.
