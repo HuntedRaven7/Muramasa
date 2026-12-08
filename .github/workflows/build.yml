@@ -12,7 +12,8 @@ permissions: {}
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # Queued push and merge-group runs must keep converging; cancel manual runs only.
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
   validate:
@@ -66,8 +67,64 @@ jobs:
             registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2:64eb0b4930d57a92710822898fb73af6cc1ae35d \
             bst --no-interactive show oci/muramasa.bst
 
-  image:
+  plan:
     needs: validate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2
+        with:
+          tool: just
+      - name: Plan slices
+        run: |
+          set -euo pipefail
+          for flavor in base nvidia; do
+            args=()
+            if [ "$flavor" = "nvidia" ]; then
+              args=(-o nvidia true)
+            fi
+            just bst "${args[@]}" show --deps all \
+              --format '%{name}||%{state}||%{deps}' oci/muramasa.bst \
+              | python3 scripts/chunk-plan.py plan --target oci/muramasa.bst \
+                --output "chunk-plan-${flavor}.json"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: chunk-plan
+          path: chunk-plan-*.json
+
+  build-core:
+    needs: plan
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-chunk.yml
+    with:
+      slice: core
+      cache-schema: v2
+    secrets: inherit
+
+  build-chunk:
+    needs: build-core
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [chunk-0, chunk-1, chunk-2, chunk-3, chunk-4, chunk-5, chunk-6, chunk-7]
+    uses: ./.github/workflows/build-chunk.yml
+    with:
+      slice: ${{ matrix.slice }}
+      cache-schema: v2
+    secrets: inherit
+
+  image:
+    needs: [build-chunk]
     runs-on: ubuntu-26.04
     timeout-minutes: 360
     env:
@@ -94,6 +151,11 @@ jobs:
             suffix: "-nvidia"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: chunk-plan
+          path: chunk-plan
 
       - name: Normalize registry owner
         run: echo "IMAGE_OWNER=${OWNER,,}" >> "$GITHUB_ENV"
@@ -145,7 +207,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
-        run: just cache-pull
+          FLAVOR: ${{ matrix.flavor.name }}
+        run: |
+          set -uo pipefail
+          # Keep the legacy per-flavor fallback until a cold runner bootstraps green.
+          just cache-pull || true
+          mapfile -t slices < <(python3 scripts/chunk-plan.py slices "chunk-plan/chunk-plan-${FLAVOR}.json")
+          for slice in "${slices[@]}"; do
+            base="bst-${{ runner.os }}-${{ matrix.flavor.name }}-${slice}-${BST_CACHE_SCHEMA}-${{ hashFiles('project.conf', 'include/versions.yml', 'elements/freedesktop-sdk.bst') }}"
+            BST_CACHE_KEY="$base" \
+            BST_CACHE_LATEST_KEY="bst-${{ runner.os }}-${{ matrix.flavor.name }}-${slice}-partial" \
+            BST_CACHE_FALLBACK_KEY="bst-${{ runner.os }}-${{ matrix.flavor.name }}-${slice}-partial-${{ github.run_id }}-${{ github.run_attempt }}" \
+            BST_CACHE_SLICE="$slice" \
+              scripts/bst-cache-oci.sh pull-slice || true
+          done
 
       - name: Restore BuildStream sources cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -172,21 +247,16 @@ jobs:
 
       - name: Build and export image
         id: build-image
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_ACTOR: ${{ github.actor }}
         run: |
           SIGN_ARGS=""
-          # Checkpointing is handled by the 270-minute soft budget below and
-          # the final cache-save step. Archiving during compilation exhausted
-          # runner disk while GCC was writing to the CAS.
+          # Slices already built the elements. Assembly keeps a soft budget so
+          # a cold runner cannot block the job, and publishes no cache.
 
           if [ "${BUILD_SIGNING:-false}" = "true" ]; then
             SIGN_ARGS="-o secure_boot_signing true"
           fi
-          # Build up to four elements in parallel so a cold graph advances
-          # faster inside the soft budget. Exit 124 still saves a checkpoint
-          # but skips image export and push; see docs/CACHE.md.
+          # Build up to four elements in parallel. Exit 124 skips image export
+          # and push; slice writers own every cache publish.
           set +e
           if [ "${{ matrix.flavor.nvidia }}" = "true" ]; then
             timeout --signal=TERM --kill-after=60 270m \
@@ -206,8 +276,7 @@ jobs:
           set -e
           if [ "$BUILD_RC" -eq 124 ]; then
             echo "timeout=true" >> "$GITHUB_OUTPUT"
-            echo "Soft budget reached; finishing with a cache checkpoint"
-            BST_CACHE_KEY= scripts/bst-cache-oci.sh push || true
+            echo "Soft budget reached; skipping image export and push"
             exit 0
           fi
           [ "$BUILD_RC" -eq 0 ] || exit "$BUILD_RC"
@@ -277,23 +346,3 @@ jobs:
         with:
           packages: muramasa
           github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Save BuildStream cache
-        if: always()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_ACTOR: ${{ github.actor }}
-        run: |
-          # A timed-out job can leave the bst2 container running and still
-          # writing to the bind-mounted cache. Stop it before archiving.
-          sudo podman ps -aq | xargs -r sudo podman rm -f >/dev/null 2>&1 || true
-          sleep 2
-          if [ "${{ steps.build-image.outcome }}" != "success" ] || \
-             [ "${{ steps.build-image.outputs.timeout }}" = "true" ]; then
-            # Never advertise a partial build as complete, but keep its
-            # artifacts so the next attempt is not cold. A timeout makes the
-            # build step exit 0, so check its output as well as its outcome.
-            unset BST_CACHE_KEY
-          fi
-          just cache-push

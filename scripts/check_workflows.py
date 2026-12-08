@@ -34,6 +34,9 @@ FLAVORS = {
     "base": {"nvidia": "false", "suffix": ""},
     "nvidia": {"nvidia": "true", "suffix": "-nvidia"},
 }
+
+# These build.yml jobs move cache slices; image stays the required gate.
+NON_GATING_JOBS = ("plan", "build-core", "build-chunk")
 SECRET_USE = re.compile(r"secrets\.([A-Za-z_][A-Za-z0-9_]*)")
 TAG_EXPR = re.compile(r"tag=([A-Za-z0-9_-]*)\$\{\{\s*matrix\.flavor\.suffix\s*\}\}")
 
@@ -105,6 +108,17 @@ def flavors_of(job_lines: list[tuple[int, str]]) -> list[dict[str, str]]:
     return items
 
 
+def contexts_for_job(job_name: str, job_lines: list[tuple[int, str]]) -> set[str]:
+    flavors = flavors_of(job_lines)
+    if not flavors:
+        return {job_name}
+    contexts: set[str] = set()
+    for flavor in flavors:
+        values = [flavor.get("name", ""), flavor.get("nvidia", ""), flavor.get("suffix", "")]
+        contexts.add(f"{job_name} ({', '.join(v for v in values if v)})")
+    return contexts
+
+
 def workflow_contexts(lines: list[tuple[int, str]]) -> set[str]:
     """Derive the check-run names GitHub publishes for a workflow's jobs."""
     triggers = keyed(block(lines, "on", 0), 2)
@@ -112,13 +126,7 @@ def workflow_contexts(lines: list[tuple[int, str]]) -> set[str]:
         return set()
     contexts: set[str] = set()
     for job_name, (_head, job_lines) in job_blocks(lines).items():
-        flavors = flavors_of(job_lines)
-        if not flavors:
-            contexts.add(job_name)
-            continue
-        for flavor in flavors:
-            values = [flavor.get("name", ""), flavor.get("nvidia", ""), flavor.get("suffix", "")]
-            contexts.add(f"{job_name} ({', '.join(v for v in values if v)})")
+        contexts |= contexts_for_job(job_name, job_lines)
     return contexts
 
 
@@ -130,12 +138,18 @@ def check_contexts(root: Path) -> set[str]:
     actual: set[str] = set()
     for path in sorted((root / ".github/workflows").glob("*.yml")):
         actual |= workflow_contexts(lines_of(path))
+    # Only the three named slice jobs are exempt. Every other unrequired job
+    # still fails the gate, so a new required check cannot be forgotten here.
+    build = lines_of(root / ".github/workflows/build.yml")
+    for job_name in NON_GATING_JOBS:
+        entry = job_blocks(build).get(job_name)
+        if entry is not None:
+            actual -= contexts_for_job(job_name, entry[1])
     for context in sorted(required - actual):
         error(f"required context {context!r} has no matching pull-request workflow job")
     for context in sorted(actual - required):
         error(f"pull-request workflow job {context!r} is not required by testing.json")
 
-    build = lines_of(root / ".github/workflows/build.yml")
     image_entry = job_blocks(build).get("image")
     if image_entry is None:
         error("build.yml is missing the 'image' job")
