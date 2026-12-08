@@ -65,6 +65,9 @@ def build_plan(rows: Iterable[str], target: str) -> dict:
     for name in names:
         for dep in deps[name]:
             needed_by[dep].add(owners[name])
+            # Chunks run in parallel, so a dep owned by another chunk must be core.
+            if owners[dep] != owners[name]:
+                needed_by[dep].add(owners[dep])
     core = {dep for dep, users in needed_by.items() if len(users) > 1}
 
     # Core builds before chunks, so every dependency of a core element belongs

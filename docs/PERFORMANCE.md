@@ -10,7 +10,7 @@ Bound the build inside the step, push cache on `if: always()`, and give each par
 
 ## Target architecture
 
-**Plan.** `plan` runs `bst show --deps all` against the remote FSDK caches in `project.conf`, removes satisfied elements, and writes a manifest splitting the remainder round robin into slices plus a `core` holding elements needed by two or more slices. One owner per element; stable slice names keep tags valid across runs.
+**Plan.** `plan` runs `bst show --deps all` against the remote FSDK caches in `project.conf`, removes satisfied elements, and writes a manifest splitting the remainder round robin into slices plus a `core` holding elements needed by two or more slices and every element whose owner would be another slice. One owner per element; stable slice names keep tags valid across runs.
 
 **Jobs.** `validate` → `plan` → `build-core` → `build-chunk` (matrix `chunk-0` through `chunk-7`) → `image`. Chunks are independent of each other; core runs first because chunk elements may depend on core artifacts. `build-core` and `build-chunk` call the same reusable `.github/workflows/build-chunk.yml` (`workflow_call`), so the bounded-step and push rules exist once.
 
@@ -43,6 +43,6 @@ runs both core and chunks, and `build.yml` sequences validate, plan, core, eight
 chunks and image. `docs/CACHE.md` records the tag and delta rules.
 `scripts/check_workflows.py` allows exactly the three slice job IDs as
 non-gating contexts; `image` remains the required check for both flavors.
-Focused tests cover shared dependencies landing in core, exact-once ownership,
+Focused tests cover shared and cross-slice dependencies landing in core, exact-once ownership,
 stable slice names and the named-slice cache actions. Run `just validate`,
 `just test` and `just check-workflows` before changing this path.

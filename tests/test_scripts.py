@@ -388,6 +388,16 @@ class ChunkPlanTests(unittest.TestCase):
             if name != "core":
                 self.assertNotIn("shared.bst", elements)
 
+    def test_cross_slice_dependency_lands_in_core(self) -> None:
+        rows = [
+            "a.bst||buildable||['b.bst']",
+            "b.bst||buildable||[]",
+            "c.bst||buildable||[]",
+        ]
+        plan, _out = self.plan(rows)
+        self.assertIn("b.bst", plan["slices"]["core"])
+        self.assertNotIn("b.bst", plan["slices"]["chunk-1"])
+
     def test_each_unsatisfied_element_has_one_owner(self) -> None:
         plan, _out = self.plan()
         owners = [name for elements in plan["slices"].values() for name in elements]
@@ -414,7 +424,7 @@ class ChunkPlanTests(unittest.TestCase):
         _plan, path = self.plan()
         result = run(self.script, "elements", str(path), "core")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), ["shared.bst"])
+        self.assertEqual(result.stdout.splitlines(), ["a.bst", "b.bst", "shared.bst"])
 
 
 class WorkflowCheckerTests(unittest.TestCase):
