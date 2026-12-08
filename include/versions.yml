@@ -56,10 +56,21 @@ variables:
   nlohmann-json-version: "3.11.3"
   nlohmann-json-ref: "9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03"
   qt6-version: "6.11.3"
-  qt6-base-ref: "138f955f0b5e50e4a6c2ee1e78a2279db52ae9e3"
-  qt6-declarative-ref: "95e4ceccb77c82411f8a048eda4360e5967f4e60"
-  qt6-svg-ref: "f5d99721911e4a1989965a087813cf1277519bc6"
-  qt6-wayland-ref: "b4295e92018e1ad042c3715b8743c2ef8f643d79"
+  qt6-repo-version: "6113"
+  qt6-amd64-build: "202610220312"
+  qt6-arm64-build: "202610231039"
+  # SHA-256 was computed locally from the upstream .7z files; Qt publishes
+  # SHA-1 sidecars, which were checked for every pinned archive.
+  qt6-amd64-base-sha256: "ce282da4d8a83dc216ed96b715202872d655177189c16205dc5fab09b41a9f09"
+  qt6-amd64-declarative-sha256: "424a4012edd475e21c108df6e297ab034cb786ec91f5fe451d20e3a5540e486d"
+  qt6-amd64-svg-sha256: "7b71eea32674d6ac8e9b5b1d3819f510c6081619ca440b6cac86fd970942cf7a"
+  qt6-amd64-wayland-sha256: "510a61a415699e83a9d0431c7e3d4621e50776c7f57aefbe0f9a841132e2dd99"
+  qt6-amd64-icu-sha256: "16f1e8f409bd9f0b248e36d10deab498d0c1b33d25e0a515a076b1f6b5a1ab28"
+  qt6-arm64-base-sha256: "cea095aa0bfe6e60032573874db89a55eaddfcb641b2e5226e9605f5f241d5b9"
+  qt6-arm64-declarative-sha256: "b02f11a68ce3c734f8a5cadad021d7abbd8109bdac3572d667bbe85edebe2146"
+  qt6-arm64-svg-sha256: "a1b87a1fc72f6c12db9adcf97568a232df5444e2fb42854bcce3dcca2e77fa01"
+  qt6-arm64-wayland-sha256: "7289c5495820ec4a50ee6c698209cd2adf2b56b1ac49bd6b2fd6faddcbab9472"
+  qt6-arm64-icu-sha256: "fb5cf7ec5497dc437e5f6c395a90601ebe09ee8f5fb7add0d04c4d3b7a319099"
 
   # --- Display manager -----------------------------------------------------
   ly-ref: "747955ce3b654039c2aab9c2dbc089c26b07953c"
