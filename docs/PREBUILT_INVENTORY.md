@@ -1,6 +1,6 @@
 # Prebuilt binary replacement inventory
 
-This branch changes no element, pin, CI workflow, or image behavior. It records candidates for **future, separate PRs** — one component per PR, with `just track`, image checks, and doc updates in that PR.
+This inventory records candidates for separate PRs — one component per PR, with pinned checksums, image checks, and doc updates in that PR. Kitty (row 3) and Qt6 (row 1) are implemented; the remaining rows are still candidates.
 
 ## Method and limits
 
@@ -27,4 +27,4 @@ At base `335fd81`, `bst show --deps all --format '%{name}||%{kind}||%{state}' oc
 
 ## Verdict
 
-**Strongest candidate: Qt6** — four heavy source elements and a real upstream binary repository with per-file checksums. It is also the most demanding rewrite (7z staging, RHEL-built ABI, license review), so do it first only as a dedicated PR with image verification. Kitty is the safest starter PR; the kernel is the biggest but highest-risk. No timing was measured, so treat all rankings as hypotheses until each candidate PR measures wall-clock build delta.
+**Done: Qt6 (row 1) and Kitty (row 3)** — each landed as a dedicated PR with pinned upstream checksums and image checks left to CI. The kernel is the biggest remaining win and the highest risk; GNOME stack and SELinux need a distribution trust decision. No timing was measured, so treat all rankings as hypotheses until each candidate PR measures wall-clock build delta.
