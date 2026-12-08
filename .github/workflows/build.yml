@@ -53,6 +53,8 @@ jobs:
         run: python3 tests/test_release_workflows.py
       - name: ujust metadata lint
         run: python3 tests/ujust_metadata_lint.py files/agent/ujust.just
+      - name: Shell fixture tests
+        run: bash tests/shell/run
       - name: BuildStream graph
         run: |
           podman run --rm --privileged --device /dev/fuse --network=host \

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Stand-in for Umbriel: bind a Wayland socket, then stay alive until killed.
+set -euo pipefail
+exec python3 -c '
+import os, socket, time
+path = os.path.join(os.environ["XDG_RUNTIME_DIR"], "wayland-0")
+sock = socket.socket(socket.AF_UNIX)
+sock.bind(path)
+while True:
+    time.sleep(1)
+'

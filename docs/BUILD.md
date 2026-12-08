@@ -94,6 +94,28 @@ editing it. Review and commit the diff; the weekly `auto-pins` workflow uses the
 same whole-tree coverage and opens a PR automatically. Never hand-edit a hash
 without verifying its origin.
 
+For a reviewable summary, run `just track-matrix` after `just track`. It prints
+a Markdown table with the element (and pin key), the committed pin, the tracked
+value from the working tree, and a review note; changed rows are prefixed with
+`CHANGED:`. The underlying `scripts/source-matrix.py` only reads files — it
+never commits, pushes or opens a PR. Use `--tracked FILE` on the script, or
+`just track-matrix FILE`, to compare against pins tracked in another copy.
+`--root ROOT` and `--base FILE` select a different checkout or committed
+baseline; a real `HEAD` (or `--base`) is required, so an inconclusive input is
+an error rather than a false "no changes".
+
+## Optional boot check
+
+`just boot-test` boots the locally built `muramasa:latest` image in an ephemeral
+VM, waits for SSH, and checks `bootc status` and the kernel. It needs `bcvk` and
+`qemu-system-x86_64` on the host and a local image from `just build`; no GHCR
+write is involved. If either tool is missing it prints `SKIP boot-test: ...`
+and exits 0. The recipe is a local convenience and is deliberately **not** a
+required CI check. `BOOT_TEST_TIMEOUT` (default 120s), `BOOT_TEST_RAM` and
+`BOOT_TEST_CPUS` tune the run; the VM is removed on exit. The boot path could
+not be exercised in an environment without bcvk/qemu; verify it locally before
+relying on it.
+
 ## Known prerequisites for a first green build
 
 The element graph is structured after Dakota and Mjolnir. On a fresh checkout,

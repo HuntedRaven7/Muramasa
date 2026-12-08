@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# No extraction: the oras stub already laid out the archive contents.
+set -euo pipefail
+printf 'tar %s\n' "$*" >>"$STUB_LOG"
+
+previous=""
+for arg in "$@"; do
+  case "$previous" in
+    -xf) exit 0 ;;
+    -cf)
+      printf 'stub archive\n' >"$arg"
+      exit 0
+      ;;
+  esac
+  previous="$arg"
+done
+
+printf 'unexpected tar call: %s\n' "$*" >&2
+exit 64

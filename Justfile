@@ -99,10 +99,74 @@ test: check-pins bst-lint
     PYTHONDONTWRITEBYTECODE=1 python3 tests/ujust_metadata_lint.py files/agent/ujust.just
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py
+    bash tests/shell/run
 
 # Full image content assertions (requires a built image).
 test-image image="{{image_name}}:{{image_tag}}":
     python3 tests/test_image_contents.py "{{image}}"
+
+# Optional ephemeral VM boot check; skips cleanly without bcvk/qemu.
+boot-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    missing=()
+    for tool in bcvk qemu-system-x86_64; do
+      command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+    done
+    if [ "${#missing[@]}" -gt 0 ]; then
+      echo "SKIP boot-test: missing ${missing[*]}; install bcvk and qemu-system-x86_64 to run an ephemeral boot check" >&2
+      exit 0
+    fi
+
+    image="{{image_name}}:{{image_tag}}"
+    if ! {{podman}} image exists "$image"; then
+      echo "ERROR: $image is not available locally; run 'just build' first" >&2
+      exit 1
+    fi
+
+    vm="muramasa-boot-test-$$"
+    timeout="${BOOT_TEST_TIMEOUT:-120}"
+    cleanup() {
+      echo "==> Removing ephemeral VM $vm"
+      bcvk ephemeral rm -f "$vm" >/dev/null 2>&1 || true
+    }
+    trap cleanup EXIT
+
+    echo "==> Booting $image in ephemeral VM $vm (timeout ${timeout}s)"
+    bcvk ephemeral run -d --rm -K \
+      --memory "${BOOT_TEST_RAM:-4096}" \
+      --vcpus "${BOOT_TEST_CPUS:-2}" \
+      --name "$vm" "$image"
+
+    elapsed=0
+    while [ "$elapsed" -lt "$timeout" ]; do
+      if bcvk ephemeral ssh "$vm" -- true >/dev/null 2>&1; then
+        break
+      fi
+      sleep 5
+      elapsed=$((elapsed + 5))
+    done
+    if [ "$elapsed" -ge "$timeout" ]; then
+      echo "ERROR: VM $vm did not become reachable within ${timeout}s" >&2
+      exit 1
+    fi
+
+    failed=0
+    for entry in "bootc status|bootc status" "kernel|uname -r"; do
+      name="${entry%%|*}"
+      read -r -a cmd <<<"${entry#*|}"
+      if bcvk ephemeral ssh "$vm" -- "${cmd[@]}" >/dev/null 2>&1; then
+        echo "PASS  $name"
+      else
+        echo "FAIL  $name" >&2
+        failed=$((failed + 1))
+      fi
+    done
+    if [ "$failed" -ne 0 ]; then
+      echo "FAIL: $failed boot check(s) failed" >&2
+      exit 1
+    fi
+    echo "PASS  ephemeral boot check"
 
 image-diff old="{{registry}}/muramasa:testing" new="localhost/muramasa:latest" out="image-diff.md":
     ./scripts/image-diff.sh "{{old}}" "{{new}}" "{{out}}"
@@ -117,6 +181,16 @@ track:
       echo "== $e"
       just bst -o arch x86_64 source track "$e" || true
     done
+
+# Print a reviewable matrix of pin changes after `just track` (read-only).
+track-matrix tracked="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "{{tracked}}" ]; then
+      python3 scripts/source-matrix.py --tracked "{{tracked}}"
+    else
+      python3 scripts/source-matrix.py
+    fi
 
 # Cut a stable release by promoting reviewed digests for both flavors.
 release *ARGS:

@@ -47,11 +47,13 @@ shell configuration files to this repository**.
 ```sh
 just doctor            # host prerequisites (optional)
 just validate          # structural lint + pin check + BuildStream graph
+just track-matrix      # read-only pin table after `just track`
 just build             # build and export oci/muramasa.bst
 just flavor-build nvidia
 just lint              # bootc container lint
-just test              # host-side static checks
+just test              # host-side static checks + fixture shell tests
 just test-image        # image content assertions
+just boot-test         # optional ephemeral VM boot check (skips without bcvk/qemu)
 ```
 
 BuildStream runs inside the pinned FSDK `bst2` container. BST is not installed
