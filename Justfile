@@ -111,6 +111,7 @@ test: check-pins bst-lint check-workflows unit-tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/ujust_metadata_lint.py files/agent/ujust.just
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py
+    PYTHONDONTWRITEBYTECODE=1 python3 tests/test_update_pins.py
     bash tests/shell/run
 
 # Full image content assertions (requires a built image).
@@ -183,16 +184,8 @@ boot-test:
 image-diff old="{{registry}}/muramasa:testing" new="localhost/muramasa:latest" out="image-diff.md":
     ./scripts/image-diff.sh "{{old}}" "{{new}}" "{{out}}"
 
-# Re-track every mutable source. Review the resulting diff before merging.
 track:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    shopt -s globstar nullglob
-    echo "Re-tracking sources. Review include/versions.yml afterwards."
-    for e in elements/**/*.bst; do
-      echo "== $e"
-      just bst -o arch x86_64 source track "$e" || true
-    done
+    python3 scripts/update-pins.py
 
 # Print a reviewable matrix of pin changes after `just track` (read-only).
 track-matrix tracked="":
