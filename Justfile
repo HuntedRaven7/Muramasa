@@ -52,8 +52,14 @@ cache-push:
 bst-lint *ARGS:
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/bst-lint.py {{ARGS}}
 
+unit-tests:
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_scripts.py' -v
+
+check-workflows:
+    PYTHONDONTWRITEBYTECODE=1 python3 scripts/check_workflows.py
+
 # Validate the element graph without building.
-validate: bst-lint
+validate: bst-lint check-workflows unit-tests
     just check-pins
     just bst show oci/muramasa.bst
 
@@ -95,7 +101,7 @@ lint:
     {{podman}} run --rm --privileged "{{image_name}}:{{image_tag}}" bootc container lint
 
 # Static checks that do not require the built image.
-test: check-pins bst-lint
+test: check-pins bst-lint check-workflows unit-tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/ujust_metadata_lint.py files/agent/ujust.just
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py

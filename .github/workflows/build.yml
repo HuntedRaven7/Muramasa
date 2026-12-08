@@ -47,6 +47,10 @@ jobs:
           fi
       - name: Pin and metadata checks
         run: python3 scripts/check-pins.py
+      - name: Script unit tests (offline)
+        run: python3 -m unittest discover -s tests -p 'test_scripts.py' -v
+      - name: Workflow consistency (offline)
+        run: python3 scripts/check_workflows.py
       - name: Python syntax
         run: python3 -m compileall -q scripts tests
       - name: Release workflow simulation
