@@ -47,10 +47,18 @@ jobs:
           fi
       - name: Pin and metadata checks
         run: python3 scripts/check-pins.py
+      - name: Script unit tests (offline)
+        run: python3 -m unittest discover -s tests -p 'test_scripts.py' -v
+      - name: Workflow consistency (offline)
+        run: python3 scripts/check_workflows.py
       - name: Python syntax
         run: python3 -m compileall -q scripts tests
       - name: Release workflow simulation
         run: python3 tests/test_release_workflows.py
+      - name: ujust metadata lint
+        run: python3 tests/ujust_metadata_lint.py files/agent/ujust.just
+      - name: Shell fixture tests
+        run: bash tests/shell/run
       - name: BuildStream graph
         run: |
           podman run --rm --privileged --device /dev/fuse --network=host \
@@ -257,7 +265,7 @@ jobs:
           image: ghcr.io/${{ env.IMAGE_OWNER }}/muramasa
           digest: ${{ steps.push.outputs.digest }}
           signing-mode: keyless
-          generate-sbom: 'false'
+          generate-sbom: 'true'
           push-attestation: 'true'
           certificate-identity-regexp: '^https://github\.com/${{ github.repository_owner }}/Muramasa/\.github/workflows/build\.yml@refs/heads/(testing|gh-readonly-queue/testing/.+)$'
           github-token: ${{ secrets.GITHUB_TOKEN }}

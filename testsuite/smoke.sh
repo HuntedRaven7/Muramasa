@@ -25,12 +25,15 @@ check() {
 echo "== Muramasa image smoke: ${IMAGE}"
 
 for bin in umbriel quickshell rofi wl-copy wtype mako swayosd playerctl \
-           grim slurp kitty nautilus voxtype steam firewall-cmd ujust just; do
+           grim slurp kitty nautilus voxtype steam firewall-cmd tailscale \
+           tailscaled ujust just; do
   check "binary ${bin}" "command -v ${bin} >/dev/null 2>&1"
 done
 
 check "Umbriel packaged config" 'test -f /usr/share/umbriel/config.toml'
 check "Umbriel wayland session" 'test -f /usr/share/wayland-sessions/umbriel.desktop'
+check "Tailscale daemon unit" 'test -f /usr/lib/systemd/system/tailscaled.service'
+check "Tailscale preset enabled" 'grep -qx "enable tailscaled.service" /usr/lib/systemd/system-preset/80-tailscale.preset'
 check "Ly display manager service" 'test -f /usr/lib/systemd/system/ly@.service'
 check "Ly Tokyo Night config" 'test -f /etc/ly/config.lua && grep -q "0x001a1b26" /etc/ly/config.lua'
 check "Ly enabled on tty1" 'test -L /etc/systemd/system/multi-user.target.wants/ly@tty1.service'

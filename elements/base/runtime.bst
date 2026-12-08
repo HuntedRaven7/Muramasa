@@ -28,4 +28,5 @@ depends:
 - freedesktop-sdk.bst:bootstrap/libselinux.bst
 - freedesktop-sdk.bst:components/networkmanager.bst
 - freedesktop-sdk.bst:components/openssh.bst
+- tooling/tailscale.bst
 - files/runtime.bst
