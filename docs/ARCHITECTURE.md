@@ -28,7 +28,9 @@ Tailscale package, so the CLI and daemon come from per-architecture release
 tarballs pinned by SHA-256 in `include/versions.yml`. Its unit is patched to the
 image's `/usr/bin` layout and installed under `%{indep-libdir}/systemd`, with
 `80-tailscale.preset` enabling `tailscaled.service`. The element sits in the
-shared `base/runtime.bst` closure, so both GPU flavors get it.
+shared `base/runtime.bst` closure, so both GPU flavors get it. The upstream
+Go binaries keep their DWARF: FSDK's `install-extra` stripper fails on them,
+so this element skips it as the other prebuilt binary elements do.
 `compositor/qt6-*.bst` install pinned Qt 6.11.3 prebuilt archives from Qt's
 online repository instead of compiling Qt. Each archive is pinned by SHA-256 in
 `include/versions.yml`, and Qt's ICU 73 libraries ship beside the modules.

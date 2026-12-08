@@ -37,5 +37,3 @@ config:
     cat > "%{install-root}%{indep-libdir}/systemd/system-preset/80-tailscale.preset" <<'PRESET'
     enable tailscaled.service
     PRESET
-  - |
-    %{install-extra}
