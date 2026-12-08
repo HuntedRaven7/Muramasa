@@ -381,6 +381,26 @@ class ChunkPlanTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(out.read_text(encoding="utf-8")), out
 
+    def test_ignores_buildstream_progress_lines(self) -> None:
+        rows = ["\x1b[34m\x1b[1mgnome-build-meta.bst\x1b[0m", *self.rows]
+        plan, _out = self.plan(rows)
+        self.assertIn("shared.bst", plan["slices"]["core"])
+        owners = [name for elements in plan["slices"].values() for name in elements]
+        self.assertEqual(len(owners), 8)
+
+    def test_empty_show_output_fails(self) -> None:
+        out = Path(tempfile.mkdtemp(prefix="chunk-plan-test-")) / "plan.json"
+        self.addCleanup(shutil.rmtree, out.parent)
+        result = run(
+            self.script,
+            "plan",
+            "--output",
+            str(out),
+            input_text="\x1b[34mgnome-build-meta.bst\x1b[0m\n",
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no show rows found", result.stderr)
+
     def test_shared_dependency_lands_in_core(self) -> None:
         plan, _out = self.plan()
         self.assertIn("shared.bst", plan["slices"]["core"])
