@@ -11,6 +11,7 @@ on:
         description: "cache schema from build.yml"
         required: true
         type: string
+permissions: {}
 jobs:
   slice:
     runs-on: ubuntu-26.04
