@@ -87,9 +87,8 @@ jobs:
             if [ "$flavor" = "nvidia" ]; then
               args=(-o nvidia true)
             fi
-            # BuildStream splits progress lines and --format rows across stdout and stderr.
-            just bst "${args[@]}" --no-colors show --deps all \
-              --format '%{name}||%{state}||%{deps}' oci/muramasa.bst 2>&1 \
+            just bst "${args[@]}" show --deps all \
+              --format '%{name}::%{state}::%{deps}' oci/muramasa.bst \
               | python3 scripts/chunk-plan.py plan --target oci/muramasa.bst \
                 --output "chunk-plan-${flavor}.json"
           done
@@ -242,7 +241,7 @@ jobs:
           if [ "$NVIDIA" = "true" ]; then
             args=(-o nvidia true)
           fi
-          just bst "${args[@]}" show --deps all --format '%{name}||%{state}' oci/muramasa.bst \
+          just bst "${args[@]}" show --deps all --format '%{name}::%{state}' oci/muramasa.bst \
             | python3 scripts/bst-local-cache.py states \
               --flavor "$FLAVOR" --summary "$GITHUB_STEP_SUMMARY"
 

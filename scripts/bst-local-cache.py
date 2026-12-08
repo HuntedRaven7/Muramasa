@@ -173,7 +173,7 @@ def cmd_states(args: list[str]) -> int:
     needed: list[tuple[str, str]] = []
     total = 0
     for line in sys.stdin:
-        parts = ANSI.sub("", line).strip().split("||")
+        parts = ANSI.sub("", line).strip().split("::")
         state = parts[-1]
         if not state:
             continue
