@@ -46,15 +46,20 @@ def parse_row(line: str) -> tuple[str, str, set[str]]:
 
 def build_plan(rows: Iterable[str], target: str) -> dict:
     raw: dict[str, set[str]] = {}
+    rows_seen = 0
     for line in rows:
-        if not line.strip():
+        if "||" not in line:
+            # BuildStream progress lines share stdout with the formatted rows.
             continue
         name, state, deps = parse_row(line)
+        rows_seen += 1
         if state in CACHED_STATES:
             continue
         if name in raw:
             raise ValueError(f"duplicate element: {name}")
         raw[name] = deps
+    if not rows_seen:
+        raise ValueError("no show rows found; check the bst --format output")
 
     names = sorted(raw)
     known = set(names)
