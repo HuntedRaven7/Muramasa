@@ -6,6 +6,7 @@ image_name := env("BUILD_IMAGE_NAME", "muramasa")
 image_tag := env("BUILD_IMAGE_TAG", "latest")
 bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2:64eb0b4930d57a92710822898fb73af6cc1ae35d")
 registry := env("IMAGE_REGISTRY", "ghcr.io/huntedraven7")
+repo_owner := env("REPO_OWNER", "HuntedRaven7")
 nvidia := env("BUILD_NVIDIA", "false")
 
 # Run any bst command inside the bst2 container.
@@ -94,6 +95,11 @@ sbom:
       --spdx-creator "Organization: Muramasa" \
       --deps all \
       --output /src/sbom_out/muramasa.spdx.json
+
+# Verify signature, SBOM referrer and SLSA attestation for both flavors.
+verify ref="testing":
+    IMAGE="{{registry}}/{{image_name}}" REPO_OWNER="{{repo_owner}}" \
+      bash scripts/verify-supply-chain.sh --both "{{ref}}"
 
 build: bst-build export
 

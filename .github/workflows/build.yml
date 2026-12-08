@@ -265,7 +265,7 @@ jobs:
           image: ghcr.io/${{ env.IMAGE_OWNER }}/muramasa
           digest: ${{ steps.push.outputs.digest }}
           signing-mode: keyless
-          generate-sbom: 'false'
+          generate-sbom: 'true'
           push-attestation: 'true'
           certificate-identity-regexp: '^https://github\.com/${{ github.repository_owner }}/Muramasa/\.github/workflows/build\.yml@refs/heads/(testing|gh-readonly-queue/testing/.+)$'
           github-token: ${{ secrets.GITHUB_TOKEN }}

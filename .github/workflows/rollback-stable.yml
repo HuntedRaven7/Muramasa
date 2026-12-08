@@ -26,12 +26,52 @@ jobs:
   rollback:
     runs-on: ubuntu-26.04
     permissions:
+      contents: read
       packages: write
+      attestations: read
     steps:
       - name: Normalize owner
-        run: echo "IMAGE_OWNER=${OWNER,,}" >> "$GITHUB_ENV"
+        run: |
+          set -euo pipefail
+          owner="${OWNER,,}"
+          echo "IMAGE_OWNER=${owner}" >> "$GITHUB_ENV"
+          echo "IMAGE_REGISTRY=ghcr.io/${owner}" >> "$GITHUB_ENV"
         env:
           OWNER: ${{ github.repository_owner }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: projectbluefin/actions/bootc-build/setup-runner@9eccc77361d4e1bdc8c412dd3b6573d8680d2246 # v1
+        with:
+          storage-backend: none
+          update-podman: "false"
+          install-tools: '["just", "cosign", "oras"]'
+      - name: Authenticate to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Verify provenance before overwrite
+        env:
+          BASE_DIGEST: ${{ inputs.base_digest }}
+          NVIDIA_DIGEST: ${{ inputs.nvidia_digest }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          BASE_DIGEST="${BASE_DIGEST:-}"
+          NVIDIA_DIGEST="${NVIDIA_DIGEST:-}"
+          if [[ -z "$BASE_DIGEST" && -z "$NVIDIA_DIGEST" ]]; then
+            echo "Provide base_digest and/or nvidia_digest." >&2
+            exit 2
+          fi
+          # Each digest names one flavor's manifest, so verify that flavor's
+          # signature, SBOM referrer and SLSA attestation at its own digest.
+          if [[ -n "$BASE_DIGEST" ]]; then
+            IMAGE="${IMAGE_REGISTRY}/muramasa" REPO_OWNER="$REPO_OWNER" \
+              bash scripts/verify-supply-chain.sh "$BASE_DIGEST"
+          fi
+          if [[ -n "$NVIDIA_DIGEST" ]]; then
+            IMAGE="${IMAGE_REGISTRY}/muramasa-nvidia" REPO_OWNER="$REPO_OWNER" \
+              bash scripts/verify-supply-chain.sh "$NVIDIA_DIGEST"
+          fi
       - name: Restore stable tags
         env:
           BASE_DIGEST: ${{ inputs.base_digest }}
