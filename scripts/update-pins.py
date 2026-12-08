@@ -23,7 +23,6 @@ SOURCES: dict[str, tuple[str, str, str, str]] = {
     "nlohmann-json-ref": ("https://github.com/nlohmann/json.git", "tag", "v3.11.*", "commit"),
     "ogc-kernel-ref": ("https://github.com/OpenGamingCollective/linux.git", "tag", "v7.3.*-ogc*", "describe"),
     "gamescope-ref": ("https://github.com/ValveSoftware/gamescope.git", "branch", "master", "commit"),
-    "kitty-ref": ("https://github.com/kovidgoyal/kitty.git", "branch", "master", "commit"),
     "nautilus-ref": ("https://github.com/GNOME/nautilus.git", "branch", "main", "commit"),
     "rofi-ref": ("https://github.com/lbonn/rofi.git", "branch", "wayland", "commit"),
     "wl-clipboard-ref": ("https://github.com/bugaevc/wl-clipboard.git", "branch", "master", "commit"),

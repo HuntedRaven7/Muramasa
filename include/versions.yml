@@ -22,7 +22,10 @@ variables:
   # --- Desktop tooling ------------------------------------------------------
   # Most WC tools come from FSDK (pinned by fsdk-ref above). Only applications
   # that FSDK does not carry are pinned here.
-  kitty-ref: "6946bd317e41dd7c43517425f74f09da6aa86350"
+  # Upstream release bundle; both assets pinned from the release API digests.
+  kitty-version: "0.51.1"
+  kitty-amd64-sha256: "d309be978f017dbdcccae175d281092fefe7c8bc64478fa620581604ab0b53c0"
+  kitty-arm64-sha256: "9c3e8e38a5068c511e3a94e065cbd2c5af4922d76d2d205d5084018e8572648d"
   nautilus-ref: "cdce9fcaacfc4240bd0f9b302bef6f48046aec13"
   # FSDK 26.08 does not carry these WC tools; build them from pinned sources.
   rofi-ref: "9b0363ca542ff0d63e46093eb33bfd0053933b96"
