@@ -23,6 +23,13 @@ freedesktop-sdk.bst (junction, x86-64-v3)
 `compositor/session.bst` is the dependency closure; CI builds
 `oci/muramasa.bst` directly and BuildStream pulls everything else.
 
+`tooling/tailscale.bst` is the one prebuilt network daemon: FSDK has no
+Tailscale package, so the CLI and daemon come from per-architecture release
+tarballs pinned by SHA-256 in `include/versions.yml`. Its unit is patched to the
+image's `/usr/bin` layout and installed under `%{indep-libdir}/systemd`, with
+`80-tailscale.preset` enabling `tailscaled.service`. The element sits in the
+shared `base/runtime.bst` closure, so both GPU flavors get it.
+
 ## GPU flavors
 
 Flavors are BuildStream options, not separate branches:

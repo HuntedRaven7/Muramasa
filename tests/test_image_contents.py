@@ -29,8 +29,15 @@ REQUIRED_BINARIES = [
     "voxtype",
     "steam",
     "firewall-cmd",
+    "tailscale",
+    "tailscaled",
     "ujust",
     "just",
+]
+
+REQUIRED_FILES = [
+    "/usr/lib/systemd/system/tailscaled.service",
+    "/usr/lib/systemd/system-preset/80-tailscale.preset",
 ]
 
 FORBIDDEN_PACKAGES = [
@@ -73,6 +80,18 @@ def main() -> int:
         if result.returncode == 0:
             print(f"FAIL: forbidden path present: {path}", file=sys.stderr)
             errors += 1
+
+    for path in REQUIRED_FILES:
+        result = run(f"test -f {path}")
+        if result.returncode != 0:
+            print(f"FAIL: required file missing: {path}", file=sys.stderr)
+            errors += 1
+
+    result = run("grep -qx 'enable tailscaled.service' "
+                 "/usr/lib/systemd/system-preset/80-tailscale.preset")
+    if result.returncode != 0:
+        print("FAIL: tailscaled.service is not enabled by preset", file=sys.stderr)
+        errors += 1
 
     result = run("grep -q 'ID=muramasa' /usr/lib/os-release")
     if result.returncode != 0:

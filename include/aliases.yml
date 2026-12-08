@@ -23,3 +23,4 @@ aliases:
   steam-repo: https://repo.steampowered.com/
   debian: https://deb.debian.org/debian/
   openssh: https://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/
+  tailscale_pkgs: https://pkgs.tailscale.com/stable/
