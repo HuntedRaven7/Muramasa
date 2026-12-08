@@ -111,8 +111,9 @@ jobs:
             exit 0
           fi
           set +e
+          # Two FSDK junction copies fetch the same source cache path; parallel fetches collide.
           timeout --signal=TERM --kill-after=60 270m \
-            just bst --on-error quit --builders 4 --max-jobs 4 "${args[@]}" build "${elements[@]}"
+            just bst --on-error quit --fetchers 1 --builders 4 --max-jobs 4 "${args[@]}" build "${elements[@]}"
           rc=$?
           set -e
           if [ "$rc" -eq 124 ]; then

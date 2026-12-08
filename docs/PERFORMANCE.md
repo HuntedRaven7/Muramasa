@@ -35,6 +35,7 @@ Workflows: `build.yml` (existing), `build-chunk.yml` (new, reusable). Jobs: `val
 - **Tag collisions:** a slice rename or omitted flavor reuses a key. Include flavor, schema, hash and slice id; a changed split costs one cold cache.
 - **Runner disk:** eight ~20 GB archives plus CAS. Stream restore and decompress, delete archives after push, ship chunk deltas.
 - **OCI layer size:** a single large layer risks push failures. Split layers and monitor sizes with `bst-local-cache.py list`.
+- **Source fetch race:** duplicate FSDK junction elements fetch one git cache path. Slice builds use `--fetchers 1`, trading fetch parallelism for a stable cold cache.
 
 ## Implementation
 
