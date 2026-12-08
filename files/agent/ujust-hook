@@ -1,0 +1,28 @@
+#!/bin/bash
+# Hooks live in ~/.config/muramasa/hooks/<event>.d/ and are never shipped by
+# the image.
+set -euo pipefail
+
+if (( $# < 1 )); then
+    echo "Usage: ujust-hook <event> [args...]" >&2
+    exit 1
+fi
+
+event=$1
+shift
+
+if [[ -z $event || $event == */* || $event == . || $event == .. ]]; then
+    echo "Invalid hook event name: $event" >&2
+    exit 1
+fi
+
+hook_dir="$HOME/.config/muramasa/hooks/$event.d"
+[[ -d $hook_dir ]] || exit 0
+
+for hook in "$hook_dir"/*; do
+    [[ -f $hook && -x $hook ]] || continue
+    case ${hook##*/} in
+        .|..|*.sample) continue ;;
+    esac
+    "$hook" "$@" || echo "Hook failed: $hook" >&2
+done

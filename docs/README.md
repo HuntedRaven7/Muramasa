@@ -15,4 +15,5 @@ in the same PR (see `AGENTS.md`). Keep this index current when adding a page.
 | `BRANCH_PROTECTION.md` | PR-only policy and protected branches |
 | `SECURE_BOOT.md` | Dev keys, UKI signing, enrollment |
 | `BREW_DOCKER.md` | Homebrew extras and Docker daemon |
+| `JUST.md` | ujust metadata, owner hooks and idempotency markers |
 | `SELINUX.md` | SELinux posture and current policy gap |

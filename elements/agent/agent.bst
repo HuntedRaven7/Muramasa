@@ -29,4 +29,6 @@ config:
       "%{install-root}%{datadir}/muramasa/agent/CLAUDE.md"
     cp -a agent-skills/. "%{install-root}%{datadir}/muramasa/agent/skills/"
     install -Dm755 ujust "%{install-root}%{prefix}/bin/ujust"
+    install -Dm755 ujust-hook "%{install-root}%{prefix}/bin/ujust-hook"
+    install -Dm755 ujust-done "%{install-root}%{prefix}/bin/ujust-done"
     install -Dm644 ujust.just "%{install-root}%{datadir}/ujust/ujust.just"

@@ -41,6 +41,20 @@ The intent is also documented as behave scenarios in
 `testsuite/features/umbriel-smoke.feature`. The live headless check lives in
 `testsuite/session.sh` and is driven from `testsuite/smoke.sh`.
 
+## Static ujust checks
+
+`just test` (and the `validate` job in `build.yml`) runs
+`tests/ujust_metadata_lint.py` against `files/agent/ujust.just`. It requires a
+summary comment, `# ujust:args=` and `# ujust:group=` on every recipe, and
+rejects duplicate recipe or alias routes. See `JUST.md` for the header format.
+
+The hook runner and done helper are verified without an image: point `HOME` at
+a temporary directory, place stub executables in
+`~/.config/muramasa/hooks/<event>.d/`, and call
+`files/agent/ujust-hook` / `files/agent/ujust-done` directly. This keeps the
+checks offline and never writes to the real home. See `JUST.md` for the
+owner-owned paths those helpers use.
+
 ## Running and gating
 
 ```sh
