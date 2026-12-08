@@ -1,0 +1,30 @@
+# Prebuilt binary replacement inventory
+
+This branch changes no element, pin, CI workflow, or image behavior. It records candidates for **future, separate PRs** — one component per PR, with `just track`, image checks, and doc updates in that PR.
+
+## Method and limits
+
+At base `335fd81`, `bst show --deps all --format '%{name}||%{kind}||%{state}' oci/muramasa.bst` was run for both flavors (base and `-o nvidia true`). Both graphs have 64 local elements; the flavor difference is only the already-prebuilt NVIDIA driver stack. The 1,100+ junction elements come from FSDK/GNOME and are normally pulled as cached artifacts, not compiled here.
+
+**No timing was measured.** No build was run. Ranking is qualitative: number of source modules, language/toolchain weight, and how cleanly an upstream binary exists. "Fetch needed"/"buildable" states below are graph state, not duration.
+
+## Top 5 candidates
+
+| # | Component / current source build | Official prebuilt artifact (exact reference) | Work removed (qualitative) | Trust / reproducibility tradeoff | Rewrite? |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `compositor/qt6-{base,declarative,svg,wayland}.bst`: four `manual` git builds of Qt 6.11.3 (`qtbase`, `qtdeclarative`, `qtsvg`, `qtwayland`), all `fetch needed`. | Qt online repository `https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_6113/qt6_6113/qt.qt6.6113.linux_gcc_64/`, files `6.11.3-0-202610220312qt{base,declarative,svg,wayland}-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64.7z` (`qtbase` 22M, `qtdeclarative` 124M), each with a `.sha1` sidecar. | Largest single win: four full C++ compiles plus generated headers and tools; removes the whole toolchain-heavy Qt source path. | Binaries are upstream-built against RHEL 9.6 GCC, with Qt's ICU; no FSDK patch set, no local configure control, LGPL duties. No `.7z` extractor exists in this graph. Upstream ships SHA-1 sidecars — pin a locally computed SHA-256 in `versions.yml`. | Yes: four `manual` elements, SHA-256 pins, 7z unpacking, dependency re-check. |
+| 2 | `base/kernel-ogc.bst`: `manual` kernel `make`, applies `ogc.config.set/unset`, stages headers plus the whole build tree for out-of-tree modules. | OGC's signed OCI kernel packages: `ghcr.io/opengamingcollective/kernel-packages-fedora:lts-fc45` (resolve and pin the immutable digest; also `kernel-packages-arch:sha256-af1e137c0f858bb59a3848eb5af7cd7df937bbbaf52ae224238e653114d7fc00`). Consumed by UBlue akmods. | Removes the full kernel compile, module install, and source-tree staging — likely the single longest element. | We lose local config overrides, `LOCALVERSION`, and reproducible build inputs; we inherit OGC/UBlue's signing key and RPM layout. A prebuilt RPM need not carry the full source tree our out-of-tree module flow requires. Need cosign verification and a matching flavor/kernel-version check. | Yes: manual OCI/RPM extraction, drop config set/unset, rework module build inputs. |
+| 3 | `tooling/kitty.bst`: `manual` git build via vendored Zig and `setup.py`, pinned commit `6946bd3` (Nov 2026). | `https://github.com/kovidgoyal/kitty/releases/download/v0.51.1/kitty-0.51.1-x86_64.txz` (upstream API digest `sha256:d309be978f017dbdcccae175d281092fefe7c8bc64478fa620581604ab0b53c0`), with `kitty-0.51.1-x86_64.txz.sig` signed by the upstream maintainer. | Removes the C/Python compile and the vendored Zig dependency. Small absolute win, very low implementation risk. | The bundle carries its own Python and libraries rather than FSDK's; binary is v0.51.1, slightly newer than our pinned commit. Trust shifts from our sandbox to upstream's release pipeline; pin SHA-256 and optionally verify the GPG signature. | Yes: `manual` + sha256/gh-release source, drop Zig and build commands. |
+| 4 | `tooling/{gtk4,libadwaita,gnome-desktop,nautilus,tinysparql,glycin,gnome-autoar,libportal,blueprint-compiler,xdg-desktop-portal-wlr}.bst`: roughly ten `meson` source builds, all `fetch needed`. | **No project-published binaries.** Only distro RPMs, e.g. `https://archives.fedoraproject.org/pub/archive/fedora/linux/updates/<ver>/Everything/x86_64/Packages/g/...rpm`, pinned by NVR + SHA-256 from Koji. | Removes ~10 configuration/compile cycles; large but fragmented win. | Distro packagers, not GNOME, choose flags and dependency versions; ABI skew with FSDK 26.08 and our compositor stack is the main risk. This is a distribution trust decision, not the Tailscale-style case. | Yes, ten elements: manual RPM extraction, strip build deps. |
+| 5 | `security/{selinux-policy,checkpolicy}.bst`: two `make` builds from `refpolicy`/`checkpolicy` git. | **No project-published binaries.** Fedora `selinux-policy` / `checkpolicy` RPMs from the same archive path, pinned by NVR + SHA-256. | Removes policy compile; modest win. | Policy semantics are a security boundary. A distro policy is a different rule set; silent behavior changes are hard to test here. | Yes: manual RPM extraction plus policy regression checks. |
+
+## Leave alone
+
+- `compositor/quickshell.bst`: GitHub release `v0.3.2` has **zero assets** — no upstream binary to pin.
+- `compositor/wlroots.bst`, `compositor/umbriel.bst`, `gaming/gamescope.bst`, `session/ly.bst`: no official upstream binary artifacts (Valve's gamescope pool returns 404). Keep source builds.
+- FSDK/GNOME junction elements (`webkit2gtk`, LLVM, Mesa, etc.): already pulled from upstream caches; forking the junction graph is a much larger trust change for no local build saving.
+- Already prebuilt or post-install: Tailscale, NVIDIA `.run`, Steam `.deb`, VOXTYPE, Zig, Homebrew tarball, Docker CLI/Compose (`ujust install-docker`). No build time to remove.
+
+## Verdict
+
+**Strongest candidate: Qt6** — four heavy source elements and a real upstream binary repository with per-file checksums. It is also the most demanding rewrite (7z staging, RHEL-built ABI, license review), so do it first only as a dedicated PR with image verification. Kitty is the safest starter PR; the kernel is the biggest but highest-risk. No timing was measured, so treat all rankings as hypotheses until each candidate PR measures wall-clock build delta.
