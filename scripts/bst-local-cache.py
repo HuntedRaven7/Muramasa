@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Seed a local BuildStream cache from the published GHCR CAS archive.
+"""Seed a local BuildStream cache from published GHCR CAS slice archives.
 
 Read-only against the registry: this script never pushes. It uses an anonymous
-pull token, verifies the archive SHA-256 against the manifest layer digest, and
-resumes interrupted downloads with HTTP Range requests.
+pull token, verifies each archive SHA-256 against the manifest layer digest,
+and resumes interrupted downloads with HTTP Range requests. Pass several named
+tags to seed core and chunks in order; --delta-from records verified members for
+scripts/bst-cache-oci.sh to exclude from a delta push.
 """
 from __future__ import annotations
 
@@ -69,7 +71,7 @@ def cmd_list() -> int:
     return 0
 
 
-def cmd_bootstrap(tag: str) -> int:
+def cmd_bootstrap(tag: str, delta_from: Path | None = None) -> int:
     token = pull_token()
     manifest = manifest_for(tag, token)
     layers = manifest.get("layers") or []
@@ -118,6 +120,14 @@ def cmd_bootstrap(tag: str) -> int:
         print("Archive digest does not match the registry manifest", file=sys.stderr)
         return 1
 
+    if delta_from is not None:
+        listing = subprocess.run(
+            ["tar", "-tf", str(archive)], check=True, capture_output=True, text=True
+        )
+        delta_from.parent.mkdir(parents=True, exist_ok=True)
+        with delta_from.open("a", encoding="utf-8") as handle:
+            handle.write(listing.stdout)
+
     print(f"Extracting verified archive into {target} ...")
     subprocess.run(
         ["tar", "--use-compress-program=zstd", "-xf", str(archive), "-C", str(target)],
@@ -125,6 +135,14 @@ def cmd_bootstrap(tag: str) -> int:
     )
     marker.write_text(digest + "\n")
     print(f"Seeded local cache from {tag}")
+    return 0
+
+
+def cmd_bootstrap_many(tags: list[str], delta_from: Path | None = None) -> int:
+    for tag in tags:
+        rc = cmd_bootstrap(tag, delta_from)
+        if rc:
+            return rc
     return 0
 
 
@@ -196,15 +214,25 @@ def cmd_states(args: list[str]) -> int:
 def main() -> int:
     if len(sys.argv) < 2:
         print(
-            "usage: bst-local-cache.py {list|bootstrap TAG|states [--flavor NAME] [--summary PATH]}",
+            "usage: bst-local-cache.py {list|bootstrap [--delta-from PATH] TAG [TAG ...]|states [--flavor NAME] [--summary PATH]}",
             file=sys.stderr,
         )
         return 2
     action = sys.argv[1]
     if action == "list":
         return cmd_list()
-    if action == "bootstrap" and len(sys.argv) == 3:
-        return cmd_bootstrap(sys.argv[2])
+    if action == "bootstrap":
+        delta_from = None
+        tags = []
+        for arg in sys.argv[2:]:
+            if arg.startswith("--delta-from="):
+                delta_from = Path(arg.split("=", 1)[1])
+            else:
+                tags.append(arg)
+        if not tags:
+            print("bootstrap needs at least one tag", file=sys.stderr)
+            return 2
+        return cmd_bootstrap_many(tags, delta_from)
     if action == "states":
         return cmd_states(sys.argv[2:])
     print(f"unknown action: {action}", file=sys.stderr)

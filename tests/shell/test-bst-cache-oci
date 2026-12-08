@@ -41,3 +41,42 @@ else
 fi
 assert_eq "unknown action exit status" 2 "$status"
 assert_contains "unknown action usage" "usage:" "$(cat "$TEST_TMP/stderr")"
+
+rm -rf "$cache"
+: >"$STUB_LOG"
+delta="$TEST_TMP/slice-objects"
+BST_CACHE_REF=registry/cache BST_CACHE_KEY=bst-Linux-base-core-v2-abc \
+  BST_CACHE_LATEST_KEY=bst-Linux-base-core-partial \
+  BST_CACHE_FALLBACK_KEY=bst-Linux-base-core-partial-1-1 \
+  BST_CACHE_SLICE=core BST_CACHE_DELTA_FROM="$delta" \
+  "$ROOT/scripts/bst-cache-oci.sh" pull-slice >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"
+assert_eq "slice pull exit status" 0 "$?"
+assert_contains "named slice restored" "Restored cache from bst-Linux-base-core-v2-abc" "$(cat "$TEST_TMP/stdout")"
+assert_contains "delta records core object" "buildstream/cas-object" "$(cat "$delta")"
+
+mkdir -p "$cache/cas"
+printf 'chunk data\n' >"$cache/cas/chunk-object"
+: >"$STUB_LOG"
+BST_CACHE_REF=registry/cache BST_CACHE_KEY=bst-Linux-base-chunk-0-v2-abc \
+  BST_CACHE_LATEST_KEY=bst-Linux-base-chunk-0-partial \
+  BST_CACHE_FALLBACK_KEY=bst-Linux-base-chunk-0-partial-1-1 \
+  BST_CACHE_SLICE=chunk-0 BST_SLICE_COMPLETE=true BST_CACHE_DELTA_FROM="$delta" \
+  GH_TOKEN=token GITHUB_ACTOR=tester \
+  "$ROOT/scripts/bst-cache-oci.sh" push-slice >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"
+assert_eq "complete slice push exit status" 0 "$?"
+assert_contains "delta exclusion applied" "--exclude-from=$delta" "$(cat "$STUB_LOG")"
+assert_contains "exact slice key published" \
+  "oras push registry/cache:bst-Linux-base-chunk-0-v2-abc" "$(cat "$STUB_LOG")"
+
+: >"$STUB_LOG"
+BST_CACHE_REF=registry/cache BST_CACHE_KEY=bst-Linux-base-chunk-0-v2-abc \
+  BST_CACHE_LATEST_KEY=bst-Linux-base-chunk-0-partial \
+  BST_CACHE_FALLBACK_KEY=bst-Linux-base-chunk-0-partial-1-1 \
+  BST_CACHE_SLICE=chunk-0 BST_SLICE_COMPLETE=false BST_CACHE_DELTA_FROM="$delta" \
+  GH_TOKEN=token GITHUB_ACTOR=tester \
+  "$ROOT/scripts/bst-cache-oci.sh" push-slice >"$TEST_TMP/stdout" 2>"$TEST_TMP/stderr"
+assert_eq "partial slice push exit status" 0 "$?"
+assert_not_contains "incomplete slice withholds exact key" \
+  "oras push registry/cache:bst-Linux-base-chunk-0-v2-abc" "$(cat "$STUB_LOG")"
+assert_contains "partial slice key published" \
+  "oras push registry/cache:bst-Linux-base-chunk-0-partial" "$(cat "$STUB_LOG")"
