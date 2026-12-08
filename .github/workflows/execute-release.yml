@@ -39,7 +39,7 @@ jobs:
         run: echo "IMAGE_OWNER=${OWNER,,}" >> "$GITHUB_ENV"
         env:
           OWNER: ${{ github.repository_owner }}
-      - uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2
       - name: Capture digests
         id: capture
         env:
@@ -119,7 +119,7 @@ jobs:
         run: echo "IMAGE_OWNER=${OWNER,,}" >> "$GITHUB_ENV"
         env:
           OWNER: ${{ github.repository_owner }}
-      - uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2
       - name: Promote reviewed digests
         env:
           BASE_DIGEST: ${{ needs.preflight.outputs.base_digest }}
