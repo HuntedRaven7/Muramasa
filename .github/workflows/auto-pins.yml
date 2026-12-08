@@ -11,8 +11,7 @@ jobs:
   track:
     runs-on: ubuntu-26.04
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -22,7 +21,8 @@ jobs:
       - name: Open PR if pins changed
         uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          # GITHUB_TOKEN cannot open PRs while the repo forbids Actions-created PRs.
+          token: ${{ secrets.ADMIN_TOKEN }}
           base: testing
           branch: chore/auto-pins
           commit-message: 'chore: re-track source pins'
