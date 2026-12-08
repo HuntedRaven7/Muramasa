@@ -47,7 +47,8 @@ The built-in `GITHUB_TOKEN` cannot modify branch protection. Add a repository
 secret named `ADMIN_TOKEN` containing a personal access token (or GitHub App
 token) with repository administration rights, then run the
 `configure-branch-protection` workflow from Actions. Re-run it after any change
-to the JSON payloads.
+to the JSON payloads. The `auto-pins` workflow also uses this secret to open
+its weekly pull request.
 
 From your machine the equivalent is:
 

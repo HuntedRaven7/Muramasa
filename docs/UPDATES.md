@@ -12,7 +12,9 @@ runs the same updater locally; `python3 scripts/update-pins.py --check` reports
 stale pins with a nonzero exit and no write. Both need network access to the
 upstream git remotes.
 
-If anything changed, the workflow opens a PR against `testing`. Reviewers must
+If anything changed, the workflow opens a PR against `testing` using the
+`ADMIN_TOKEN` secret, because this repository does not allow the built-in
+`GITHUB_TOKEN` to create pull requests. Reviewers must
 check upstream changelogs before merging, because a pin change invalidates
 BuildStream artifact keys and triggers rebuilds. To check locally:
 
