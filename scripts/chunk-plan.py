@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Split an unsatisfied BuildStream graph into stable core and chunk slices.
 
-Read rows from ``bst show --deps all --format '%{name}||%{state}||%{deps}'`` on
+Read rows from ``bst show --deps all --format '%{name}::%{state}::%{deps}'`` on
 stdin. The output is a small JSON manifest that names one owner per element.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ def parse_deps(raw: str) -> set[str]:
 
 
 def parse_row(line: str) -> tuple[str, str, set[str]]:
-    parts = ANSI.sub("", line).strip().split("||")
+    parts = ANSI.sub("", line).strip().split("::")
     if len(parts) != 3 or not parts[0]:
         raise ValueError(f"invalid show row: {line.strip()!r}")
     return parts[0], parts[1], parse_deps(parts[2])
@@ -48,7 +48,7 @@ def build_plan(rows: Iterable[str], target: str) -> dict:
     raw: dict[str, set[str]] = {}
     rows_seen = 0
     for line in rows:
-        if "||" not in line:
+        if "::" not in line:
             # BuildStream progress lines share stdout with the formatted rows.
             continue
         name, state, deps = parse_row(line)

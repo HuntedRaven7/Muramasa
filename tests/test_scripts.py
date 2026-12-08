@@ -363,15 +363,15 @@ class CacheHelperTests(unittest.TestCase):
 class ChunkPlanTests(unittest.TestCase):
     script = SCRIPTS / "chunk-plan.py"
     rows = [
-        "cached.bst||cached||[]",
-        "shared.bst||buildable||[]",
-        "a.bst||buildable||['shared.bst']",
-        "b.bst||buildable||shared.bst",
-        "leaf-a.bst||waiting||['a.bst']",
-        "leaf-b.bst||waiting||['b.bst']",
-        "solo-0.bst||buildable||[]",
-        "solo-1.bst||buildable||[]",
-        "solo-2.bst||buildable||[]",
+        "cached.bst::cached::[]",
+        "shared.bst::buildable::[]",
+        "a.bst::buildable::['shared.bst']",
+        "b.bst::buildable::shared.bst",
+        "leaf-a.bst::waiting::['a.bst']",
+        "leaf-b.bst::waiting::['b.bst']",
+        "solo-0.bst::buildable::[]",
+        "solo-1.bst::buildable::[]",
+        "solo-2.bst::buildable::[]",
     ]
 
     def plan(self, rows: list[str] | None = None):
@@ -410,9 +410,9 @@ class ChunkPlanTests(unittest.TestCase):
 
     def test_cross_slice_dependency_lands_in_core(self) -> None:
         rows = [
-            "a.bst||buildable||['b.bst']",
-            "b.bst||buildable||[]",
-            "c.bst||buildable||[]",
+            "a.bst::buildable::['b.bst']",
+            "b.bst::buildable::[]",
+            "c.bst::buildable::[]",
         ]
         plan, _out = self.plan(rows)
         self.assertIn("b.bst", plan["slices"]["core"])
@@ -421,7 +421,7 @@ class ChunkPlanTests(unittest.TestCase):
     def test_each_unsatisfied_element_has_one_owner(self) -> None:
         plan, _out = self.plan()
         owners = [name for elements in plan["slices"].values() for name in elements]
-        expected = {row.split("||")[0] for row in self.rows if "||cached||" not in row}
+        expected = {row.split("::")[0] for row in self.rows if "::cached::" not in row}
         self.assertEqual(len(owners), len(set(owners)))
         self.assertEqual(set(owners), expected)
 
