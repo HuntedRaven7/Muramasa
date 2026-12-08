@@ -184,8 +184,8 @@ class CheckPinsTests(unittest.TestCase):
         )
 
     def test_descriptive_ref_without_a_commit_fails(self) -> None:
-        self.replace_versions(r'^  kitty-ref:.*$', '  kitty-ref: "main"')
-        self.assert_fails(self.check(), "kitty-ref is not a pinned commit: 'main'")
+        self.replace_versions(r'^  rofi-ref:.*$', '  rofi-ref: "main"')
+        self.assert_fails(self.check(), "rofi-ref is not a pinned commit: 'main'")
 
     def test_malformed_checksum_fails(self) -> None:
         self.replace_versions(r'^  intltool-sha256:.*$', '  intltool-sha256: "abc"')
