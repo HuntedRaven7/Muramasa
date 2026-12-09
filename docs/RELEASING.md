@@ -17,7 +17,8 @@ There is no `next` branch. `testing` is the primary/default branch;
 ## Procedure
 
 1. Pick successful `:testing` builds with passing scan, signing and content
-   assertions for **both** flavors.
+   assertions for **both** flavors at the **same commit** on `testing`. The
+   promotion gate below rechecks that binding at apply time.
 2. `just release` — dry run; dispatches `execute-release.yml` in preflight mode
    and prints the current digests of `:testing`, `:testing-nvidia`, `:stable`
    and `:stable-nvidia` in the run summary.
@@ -25,9 +26,10 @@ There is no `next` branch. `testing` is the primary/default branch;
    review does not change them.
 4. `just release --apply base_digest=sha256:... nvidia_digest=sha256:...` —
    dispatches `execute-release.yml` on `testing` with those exact digests.
-   Apply requires both and fails if either is missing from the registry; it
-   never re-resolves `:testing` at apply time. If `:testing` has moved since
-   the review, the summary says so and the reviewed digests are promoted.
+   Apply requires both, fails if either is missing from the registry, and
+   passes only when the same-SHA promotion gate below succeeds. It never
+   re-resolves `:testing` at apply time. If `:testing` has moved since the
+   review, the summary says so and the reviewed digests are promoted.
 5. Both flavors are promoted together to `:stable` and `:stable-nvidia`.
    Verify with:
    ```sh
@@ -36,6 +38,24 @@ There is no `next` branch. `testing` is the primary/default branch;
    ```
 
 The GitHub Release records both promoted digests in its variant table.
+
+## Promotion gate
+
+`just release --apply` runs the gate before any tag moves. Each supplied digest
+must carry a verified SLSA v1 provenance attestation from `build.yml` on
+`testing`, and both attestations must name the **same** git commit. That commit
+must be reachable from `testing`, and both required image checks,
+`image (base, false)` and `image (nvidia, true, -nvidia)`, must be successful at
+that commit. A missing attestation, a mismatched commit, a commit outside
+`testing` or a failed check stops the run before promotion.
+
+The gate proves which commit produced each digest and that CI reported both
+flavor checks green at that commit. It does **not** prove that the images pass
+`just verify` again at apply time, that they boot or install on real hardware,
+that a later scan finds no new vulnerability, or that a workflow with write
+access could not forge the provenance fields it writes. It does not rebuild
+either flavor, and it never pushes the `stable` git branch. Promotion only
+copies the immutable digests to the `:stable` OCI tags.
 
 ## Verification
 
@@ -61,13 +81,18 @@ SBOM exceeds 16 MB (the attestation API limit). The SBOM is still attached via
 ORAS and signed as a referrer, so `just verify` still passes; it does not require
 a separate SBOM attestation.
 
+The promotion gate reuses the same `gh attestation verify` identity check as
+`just verify`, but does not repeat its signature, SBOM or attestation checks
+at apply time. Run `just verify <digest>` when that extra proof is needed.
+
 ## Recovery
 
-The build workflow does not record a commit → digest mapping: it pushes only
+The build workflow does not publish a commit-named image tag: it pushes only
 `:testing` and `:testing-nvidia`, and writes the digest to the build run's
-output and log. To recover a particular build, take its digest from that run
-(or from the registry) and pass the digest itself; there is no `sha=` recovery
-input.
+output and log. Its SLSA provenance records the source commit for each digest;
+the promotion gate reads that mapping. To recover a particular build, take its
+digest from that run (or from the registry) and pass the digest itself; there
+is no `sha=` recovery input.
 
 `rollback-stable.yml` restores each flavor independently with the reviewed
 known-good digests:
@@ -92,9 +117,10 @@ gh workflow run rollback-stable.yml --ref testing \
 ```
 
 Never delete tags; GHCR cleanup handles old untagged manifests. `just test`
-runs the release workflow simulation (`tests/test_release_workflows.py`);
-CI's `validate` job runs it too (with PyYAML 6.0.2 installed by the workflow;
-`just test` needs PyYAML on the host).
+runs the release workflow simulation (`tests/test_release_workflows.py`),
+including the same-SHA gate and its mutable-source self-test. CI's `validate`
+job runs it too with PyYAML 6.0.2 installed by the workflow. `just test` needs
+PyYAML on the host.
 
 Release notes are generated from Conventional Commits with `git-cliff`
 (`cliff.toml`), and include SBOM and provenance links from the signing step.
