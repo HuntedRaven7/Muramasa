@@ -7,6 +7,7 @@ registry is contacted.
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import subprocess
@@ -22,6 +23,8 @@ NVIDIA_OLD = "sha256:" + "b" * 64
 BASE_NEW = "sha256:" + "c" * 64
 NVIDIA_NEW = "sha256:" + "d" * 64
 MISSING = "sha256:" + "e" * 64
+TESTED_SHA = "f" * 40
+OTHER_SHA = "0" * 40
 
 ORAS_STUB = """#!/usr/bin/env python3
 import json, os, sys
@@ -59,6 +62,38 @@ with open(os.environ["COPY_LOG"], "a") as fh:
     fh.write(f"{digest}->{tag}\\n")
 """
 
+GH_STUB = """#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+state = json.load(open(os.environ["GATE_FILE"]))
+if args[:2] == ["attestation", "verify"]:
+    digest = args[2].split("@", 1)[1]
+    if state.get("bad_identity") or args[args.index("--repo") + 1] != state["repo"]:
+        sys.exit(1)
+    expected = r'^https://github\\.com/HuntedRaven7/Muramasa/\\.github/workflows/build\\.yml@refs/heads/testing$'
+    if args[args.index("--cert-identity-regex") + 1] != expected:
+        sys.exit(1)
+    sha = state["commits"].get(digest)
+    if sha is None:
+        sys.exit(1)
+    predicate = {"resolvedDependencies": [{"digest": {"gitCommit": sha}}]}
+    print(json.dumps([{"verificationResult": {"statement": {"predicate": predicate}}}]))
+    sys.exit(0)
+if args and args[0] == "api":
+    endpoint = args[1]
+    if "/compare/" in endpoint:
+        sha = endpoint.rsplit("...", 1)[1]
+        if sha not in state["commits"].values():
+            sys.exit(1)
+        print(state.get("compare_status", "behind"))
+        sys.exit(0)
+    if "/check-runs" in endpoint:
+        print(json.dumps(state["checks"]))
+        sys.exit(0)
+sys.exit(2)
+"""
+
+
 workflows = {
     name: yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())
     for name in ("execute-release.yml", "rollback-stable.yml")
@@ -77,6 +112,33 @@ def step_run(workflow: str, job: str, name: str) -> str:
     return next(s["run"] for s in steps if s.get("name") == name)
 
 
+def promotes_only_tested_digests(execute: dict) -> bool:
+    """Fail when promotion can use a mutable source or skip the same-SHA gate."""
+    promote = next(s for s in execute["jobs"]["promote"]["steps"]
+                   if s.get("name") == "Promote reviewed digests")
+    env = promote.get("env", {})
+    for name in ("base_digest", "nvidia_digest"):
+        if env.get(name.upper()) != f"${{{{ needs.preflight.outputs.{name} }}}}":
+            return False
+        if f"muramasa@${{{name.upper()}}}" not in promote["run"]:
+            return False
+    if any(mutable in json.dumps(promote)
+           for mutable in (":testing", ":latest", "promote_sha")):
+        return False
+    if execute["jobs"]["promote"].get("needs") != "preflight":
+        return False
+    gate = next((s for s in execute["jobs"]["preflight"]["steps"]
+                 if s.get("name") == "Verify same-SHA promotion gate"), None)
+    if gate is None or gate.get("if") != "${{ inputs.dry_run == false }}":
+        return False
+    script = gate.get("run", "")
+    if not all(token in script for token in ("gitCommit", "image (base, false)",
+                                             "image (nvidia, true, -nvidia)",
+                                             "BASE_DIGEST", "NVIDIA_DIGEST")):
+        return False
+    return "git push" not in json.dumps(execute)
+
+
 class Harness:
     def __init__(self, root: Path) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="release-sim-")
@@ -86,9 +148,10 @@ class Harness:
         self.script = self.dir / "step.sh"
         self.output = self.dir / "github-output"
         self.summary = self.dir / "github-summary"
+        self.gate_file = self.dir / "gate.json"
         bin_dir = self.dir / "bin"
         bin_dir.mkdir()
-        for name, source in (("oras", ORAS_STUB), ("skopeo", SCOPEO_STUB)):
+        for name, source in (("oras", ORAS_STUB), ("skopeo", SCOPEO_STUB), ("gh", GH_STUB)):
             path = bin_dir / name
             path.write_text(source)
             path.chmod(0o755)
@@ -96,6 +159,7 @@ class Harness:
         self.env["PATH"] = f"{bin_dir}:{self.env['PATH']}"
         self.env["STATE_FILE"] = str(self.state_file)
         self.env["COPY_LOG"] = str(self.copy_log)
+        self.env["GATE_FILE"] = str(self.gate_file)
         self.env["IMAGE_OWNER"] = "huntedraven7"
 
     def __enter__(self) -> "Harness":
@@ -119,6 +183,19 @@ class Harness:
             )
         )
         self.copy_log.write_text("")
+
+    def gate(self, commits: dict[str, str], *, checks: list[dict[str, str]] | None = None,
+             compare_status: str = "behind", bad_identity: bool = False) -> None:
+        if checks is None:
+            checks = [{"name": name, "conclusion": "success", "head_sha": TESTED_SHA}
+                      for name in ("image (base, false)", "image (nvidia, true, -nvidia)")]
+        self.gate_file.write_text(json.dumps({
+            "repo": "HuntedRaven7/Muramasa",
+            "commits": commits,
+            "checks": checks,
+            "compare_status": compare_status,
+            "bad_identity": bad_identity,
+        }))
 
     def run(self, script: str, **variables: str) -> tuple[int, dict[str, str], str]:
         self.script.write_text(script)
@@ -150,6 +227,22 @@ def main() -> int:
           {"base_digest", "nvidia_digest", "replace_both"} <= set(rollback_inputs)
           and "digest" not in rollback_inputs)
 
+    check("promotion consumes preflight digests and runs the gate first",
+          promotes_only_tested_digests(execute))
+    mutable = copy.deepcopy(execute)
+    for step in mutable["jobs"]["promote"]["steps"]:
+        if step.get("name") == "Promote reviewed digests":
+            step["env"]["BASE_DIGEST"] = "docker://ghcr.io/huntedraven7/muramasa:testing"
+    check("detector rejects a mutable promotion source",
+          not promotes_only_tested_digests(mutable))
+    no_gate = copy.deepcopy(execute)
+    no_gate["jobs"]["preflight"]["steps"] = [
+        s for s in no_gate["jobs"]["preflight"]["steps"]
+        if s.get("name") != "Verify same-SHA promotion gate"
+    ]
+    check("detector rejects a promotion without the gate",
+          not promotes_only_tested_digests(no_gate))
+
     with Harness(ROOT) as sim:
         scripts = []
         for name, workflow in workflows.items():
@@ -180,6 +273,42 @@ def main() -> int:
 
         rc, outputs, err = sim.run(capture, DRY_RUN="false", BASE_DIGEST=BASE_OLD)
         check("apply without both digests is rejected", rc != 0, err)
+
+        rc, _, err = sim.run(capture, DRY_RUN="false", BASE_DIGEST=":testing",
+                             NVIDIA_DIGEST=NVIDIA_OLD)
+        check("apply refuses a mutable tag in place of a digest", rc != 0, err)
+
+        gate = step_run("execute-release.yml", "preflight", "Verify same-SHA promotion gate")
+        gate_env = dict(REPO="HuntedRaven7/Muramasa", REPO_OWNER="HuntedRaven7",
+                        BASE_DIGEST=BASE_OLD, NVIDIA_DIGEST=NVIDIA_OLD)
+
+        sim.gate({BASE_OLD: TESTED_SHA, NVIDIA_OLD: TESTED_SHA})
+        rc, _, err = sim.run(gate, **gate_env)
+        check("gate accepts digests built at one tested commit", rc == 0, err)
+
+        sim.gate({BASE_OLD: TESTED_SHA, NVIDIA_OLD: OTHER_SHA})
+        rc, _, err = sim.run(gate, **gate_env)
+        check("gate rejects digests from different commits", rc != 0, err)
+
+        failed = [{"name": "image (base, false)", "conclusion": "success", "head_sha": TESTED_SHA},
+                  {"name": "image (nvidia, true, -nvidia)", "conclusion": "failure",
+                   "head_sha": TESTED_SHA}]
+        sim.gate({BASE_OLD: TESTED_SHA, NVIDIA_OLD: TESTED_SHA}, checks=failed)
+        rc, _, err = sim.run(gate, **gate_env)
+        check("gate rejects a failed image check", rc != 0, err)
+
+        sim.gate({BASE_OLD: TESTED_SHA, NVIDIA_OLD: TESTED_SHA},
+                 compare_status="diverged")
+        rc, _, err = sim.run(gate, **gate_env)
+        check("gate rejects a commit not reachable from testing", rc != 0, err)
+
+        sim.gate({BASE_OLD: TESTED_SHA})
+        rc, _, err = sim.run(gate, **gate_env)
+        check("gate rejects a digest with no verified provenance", rc != 0, err)
+
+        sim.gate({BASE_OLD: TESTED_SHA, NVIDIA_OLD: TESTED_SHA}, bad_identity=True)
+        rc, _, err = sim.run(gate, **gate_env)
+        check("gate rejects an attestation from another signer", rc != 0, err)
 
         rc, _, err = sim.run(promote, BASE_DIGEST=BASE_OLD, NVIDIA_DIGEST=MISSING)
         check("promote refuses a digest absent from the registry",

@@ -31,6 +31,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+      attestations: read
+      checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -39,6 +41,11 @@ jobs:
         run: echo "IMAGE_OWNER=${OWNER,,}" >> "$GITHUB_ENV"
         env:
           OWNER: ${{ github.repository_owner }}
+      - name: Authenticate to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2
       - name: Capture digests
         id: capture
@@ -101,6 +108,54 @@ jobs:
           fi
           echo "base_digest=${base}" >> "$GITHUB_OUTPUT"
           echo "nvidia_digest=${nvidia}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify same-SHA promotion gate
+        if: ${{ inputs.dry_run == false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          BASE_DIGEST: ${{ inputs.base_digest }}
+          NVIDIA_DIGEST: ${{ inputs.nvidia_digest }}
+        run: |
+          set -euo pipefail
+          identity_regexp='^https://github\.com/'"${REPO_OWNER}"'/Muramasa/\.github/workflows/build\.yml@refs/heads/testing$'
+          provenance_commit() {
+            local digest="$1" image="$2" attestations
+            attestations="$(gh attestation verify "oci://ghcr.io/${IMAGE_OWNER}/${image}@${digest}" \
+              --repo "$REPO" --cert-identity-regex "$identity_regexp" --format json)"
+            jq -er '
+              [.[] | .verificationResult.statement.predicate
+                | .. | objects | .digest.gitCommit? // empty]
+              | unique
+              | if length == 1 and (.[0] | type == "string" and test("^[0-9a-f]{40}$"))
+                then .[0] else error("provenance lacks one git commit") end
+            ' <<< "$attestations"
+          }
+          base_sha="$(provenance_commit "$BASE_DIGEST" muramasa)"
+          nvidia_sha="$(provenance_commit "$NVIDIA_DIGEST" muramasa)"
+          [[ "$base_sha" == "$nvidia_sha" ]] || {
+            echo "Flavors were built from different commits: ${base_sha} vs ${nvidia_sha}." >&2
+            exit 2
+          }
+          sha="$base_sha"
+          status="$(gh api "repos/${REPO}/compare/testing...${sha}" --jq '.status')"
+          [[ "$status" == "behind" || "$status" == "identical" ]] || {
+            echo "Tested commit ${sha} is not on testing (compare status: ${status})." >&2
+            exit 2
+          }
+          checks="$(gh api "repos/${REPO}/commits/${sha}/check-runs?per_page=100" \
+            --jq '[.check_runs[]
+              | select(.name == "image (base, false)" or .name == "image (nvidia, true, -nvidia)")
+              | {name, conclusion, head_sha}]')"
+          jq -e --arg sha "$sha" '
+            (map(.name) | sort) == ["image (base, false)", "image (nvidia, true, -nvidia)"]
+            and all(.[]; .conclusion == "success" and .head_sha == $sha)
+          ' <<< "$checks" >/dev/null || {
+            echo "Both image checks must pass at ${sha} on testing." >&2
+            exit 2
+          }
+          echo "Promotion gate passed: both digests built and checked at ${sha} on testing."
 
   promote:
     needs: preflight
