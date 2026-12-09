@@ -12,8 +12,8 @@ permissions: {}
 
 concurrency:
   group: build-${{ github.ref }}
-  # Queued push and merge-group runs must keep converging; cancel manual runs only.
-  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+  # Cancel superseded PR and manual runs; let queued push and merge-group runs converge.
+  cancel-in-progress: ${{ github.event_name != 'push' && github.event_name != 'merge_group' }}
 
 jobs:
   validate:

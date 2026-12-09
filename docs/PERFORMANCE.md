@@ -22,7 +22,7 @@ Bound the build inside the step, push cache on `if: always()`, and give each par
 
 ## Flavor matrix and branch protection
 
-Slice tags carry `matrix.flavor.name` and nvidia as today; one element graph still builds both flavors (`project.conf`). New jobs are not required checks; `image` remains the single gate for both flavors, so branch-protection payloads need no change. PR flow stays squash-merge with no direct pushes. `concurrency` now cancels only manual dispatches so queued push and merge-group attempts keep converging.
+Slice tags carry `matrix.flavor.name` and nvidia as today; one element graph still builds both flavors (`project.conf`). New jobs are not required checks; `image` remains the single gate for both flavors, so branch-protection payloads need no change. PR flow stays squash-merge with no direct pushes. `concurrency` cancels superseded PR and manual runs while queued push and merge-group attempts keep converging; otherwise a new PR head waits behind a stale head's long build.
 
 ## Exact names
 
