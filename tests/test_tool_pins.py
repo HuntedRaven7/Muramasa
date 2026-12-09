@@ -7,26 +7,56 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BST2_REF = re.compile(r"[^\s\"'\\]+/bst2(?::|@)[^\s\"'\\]+")
-DIGEST_PIN = re.compile(r"^[^\s@]+@sha256:[0-9a-fA-F]{64}$")
-USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+)", re.MULTILINE)
-ACTION_SHA = re.compile(
-    r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[^\s@]+)*@[0-9a-fA-F]{40}$"
-)
+HEX40 = re.compile(r"[0-9a-fA-F]{40}\Z")
+HEX64 = re.compile(r"[0-9a-fA-F]{64}\Z")
+
+
+def bst2_refs(text: str) -> list[str]:
+    """Return bst2 image references without a backtracking regex."""
+    return [
+        token
+        for token in re.split(r"[\s\"'\\]+", text)
+        if "/bst2:" in token or "/bst2@" in token
+    ]
+
+
+def is_digest_pin(ref: str) -> bool:
+    name, sep, digest = ref.rpartition("@sha256:")
+    return bool(sep) and bool(name) and HEX64.fullmatch(digest) is not None
 
 
 def bad_bst2_refs(text: str) -> list[str]:
     """Return bst2 image references that are not digest-pinned."""
-    return [ref for ref in BST2_REF.findall(text) if not DIGEST_PIN.fullmatch(ref)]
+    return [ref for ref in bst2_refs(text) if not is_digest_pin(ref)]
+
+
+def action_refs(text: str) -> list[str]:
+    """Return remote action references from `uses:` lines."""
+    refs: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- uses:"):
+            stripped = stripped[2:].lstrip()
+        if stripped.startswith("uses:"):
+            parts = stripped.split(None, 1)
+            if len(parts) == 2:
+                refs.append(parts[1].split()[0])
+    return refs
+
+
+def is_commit_sha(ref: str) -> bool:
+    if ref.startswith("./"):
+        return True
+    name, sep, sha = ref.rpartition("@")
+    if not sep or not HEX40.fullmatch(sha):
+        return False
+    segments = name.split("/")
+    return len(segments) >= 2 and all(segments)
 
 
 def bad_action_refs(text: str) -> list[str]:
     """Return remote action references that are not pinned to a commit SHA."""
-    return [
-        ref
-        for ref in USES.findall(text)
-        if not ref.startswith("./") and not ACTION_SHA.fullmatch(ref)
-    ]
+    return [ref for ref in action_refs(text) if not is_commit_sha(ref)]
 
 
 class DetectorTests(unittest.TestCase):
@@ -49,11 +79,16 @@ class DetectorTests(unittest.TestCase):
         bad = bad_bst2_refs(text)
         self.assertEqual(bad, ["registry.gitlab.com/sdk/bst2:" + "a" * 40])
 
+    def test_pathological_input_terminates(self) -> None:
+        text = "-/-/" + "!/" * 2000
+        self.assertEqual(bst2_refs(text), [])
+        self.assertEqual(bad_action_refs(text), [])
+
 
 class ToolPinTests(unittest.TestCase):
     def test_bst2_refs_are_digests(self) -> None:
         justfile = (ROOT / "Justfile").read_text(encoding="utf-8")
-        self.assertTrue(BST2_REF.search(justfile), "Justfile has no bst2 image pin")
+        self.assertTrue(bst2_refs(justfile), "Justfile has no bst2 image pin")
         bad = bad_bst2_refs(justfile)
         self.assertEqual(bad, [], f"Justfile bst2 pin is not a digest: {bad}")
 
@@ -61,7 +96,7 @@ class ToolPinTests(unittest.TestCase):
         self.assertTrue(workflows, "no workflows found")
         for path in workflows:
             text = path.read_text(encoding="utf-8")
-            if not BST2_REF.search(text):
+            if not bst2_refs(text):
                 continue
             bad = bad_bst2_refs(text)
             with self.subTest(workflow=path.name):
@@ -73,7 +108,7 @@ class ToolPinTests(unittest.TestCase):
         found = 0
         for path in workflows:
             text = path.read_text(encoding="utf-8")
-            found += len(USES.findall(text))
+            found += len(action_refs(text))
             bad = bad_action_refs(text)
             with self.subTest(workflow=path.name):
                 self.assertEqual(bad, [], f"mutable action refs: {bad}")
