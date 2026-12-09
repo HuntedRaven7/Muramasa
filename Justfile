@@ -4,7 +4,8 @@
 podman := env("PODMAN", "podman")
 image_name := env("BUILD_IMAGE_NAME", "muramasa")
 image_tag := env("BUILD_IMAGE_TAG", "latest")
-bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2:64eb0b4930d57a92710822898fb73af6cc1ae35d")
+# Digest of the bst2:64eb0b4930d57a92710822898fb73af6cc1ae35d tag.
+bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561")
 registry := env("IMAGE_REGISTRY", "ghcr.io/huntedraven7")
 repo_owner := env("REPO_OWNER", "HuntedRaven7")
 nvidia := env("BUILD_NVIDIA", "false")
@@ -54,13 +55,25 @@ bst-lint *ARGS:
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/bst-lint.py {{ARGS}}
 
 unit-tests:
-    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_scripts.py' -v
+    #!/usr/bin/env bash
+    set -euo pipefail
+    modules=()
+    for name in test_scripts test_docs_contract test_cache_trust test_local_sources test_tool_pins test_estimate_build; do
+      if [[ -f "tests/${name}.py" ]]; then
+        modules+=("tests.${name}")
+      fi
+    done
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "${modules[@]}" -v
 
 check-workflows:
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/check_workflows.py
 
+# Refuse stray files under BuildStream local source directories.
+check-local-sources:
+    PYTHONDONTWRITEBYTECODE=1 python3 scripts/check-local-sources.py
+
 # Validate the element graph without building.
-validate: bst-lint check-workflows unit-tests
+validate: bst-lint check-workflows unit-tests check-local-sources
     just check-pins
     just bst show oci/muramasa.bst
 
@@ -107,7 +120,7 @@ lint:
     {{podman}} run --rm --privileged "{{image_name}}:{{image_tag}}" bootc container lint
 
 # Static checks that do not require the built image.
-test: check-pins bst-lint check-workflows unit-tests
+test: check-pins bst-lint check-workflows unit-tests check-local-sources
     PYTHONDONTWRITEBYTECODE=1 python3 tests/ujust_metadata_lint.py files/agent/ujust.just
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py
