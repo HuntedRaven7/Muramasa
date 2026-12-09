@@ -119,3 +119,33 @@ dispatch. It is a post-merge gate rather than a PR check: a PR build takes hours
 so waiting for its image inside a PR check is impractical. A protected branch
 requires only the fast checks (`validate`, both image jobs, pre-commit, CodeQL
 and Scorecard); the testsuite guards promotion instead.
+
+## What CI proves
+
+`just test` is the offline host path. It runs pin, lint, workflow, unit, ujust
+metadata, Python syntax, release-workflow and fixture shell checks. None of
+those steps needs a built image, network or registry write.
+
+On a pull request, `.github/workflows/build.yml` builds both `base` and `nvidia`
+flavors in a matrix. When a build exports an image, both flavors get
+`bootc container lint` and `tests/test_image_contents.py`. The image job can
+reach its 270-minute soft budget, publish only a partial cache and skip export
+and content checks, so a green build does not always prove an image was tested.
+`.github/workflows/quality.yml` adds pre-commit, CodeQL and Scorecard.
+
+PR CI does not boot a VM, run an installer E2E test, sign or promote an image.
+The `Push image` and `Sign and attest` steps skip on `pull_request`, and
+`execute-release.yml` and `rollback-stable.yml` run only on `workflow_dispatch`.
+`tests/test_release_workflows.py` and `scripts/check_workflows.py` check those
+workflows offline; they do not execute a promotion or a signature.
+
+`testsuite.yml` is a post-merge promotion gate, not a PR check. It calls the
+pinned upstream `e2e.yml` with `suites: common` after a successful push build or
+on manual dispatch. That suite boots the published `:testing` image in QEMU.
+The upstream `installer` suite is not selected, and this repository owns no boot
+or install E2E scenarios. `just boot-test` is an optional host-only check that
+skips without `bcvk` and `qemu-system-x86_64`.
+
+Cache writes are owned by the slice build jobs. Each slice publishes only its
+own tag; every other job reads with `just cache-pull`. No reader writes a cache
+archive.

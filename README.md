@@ -63,11 +63,13 @@ just validate                 # structural lint + pins + element graph
 just build                    # default flavor
 just flavor-build nvidia      # NVIDIA flavor
 just lint                     # bootc container lint
-just test                     # host-side checks
+just test                     # offline host-side checks
 just test-image               # image content assertions
 ```
 
-See [docs/BUILD.md](docs/BUILD.md) for prerequisites and the full pipeline.
+See [docs/BUILD.md](docs/BUILD.md) for prerequisites and the full pipeline, and
+[docs/TESTING.md#what-ci-proves](docs/TESTING.md#what-ci-proves) for what CI does
+and does not prove.
 
 ## Repository layout
 
