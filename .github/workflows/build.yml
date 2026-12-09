@@ -17,6 +17,10 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-26.04
+    # pull-requests: write lets the estimate step post a PR comment.
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -47,8 +51,21 @@ jobs:
           fi
       - name: Pin and metadata checks
         run: python3 scripts/check-pins.py
+      - name: Local source check
+        run: python3 scripts/check-local-sources.py
+      - name: Local source tests (offline)
+        run: python3 -m unittest discover -s tests -p 'test_local_sources.py' -v
+      - name: Docs contract tests (offline)
+        run: python3 -m unittest tests.test_docs_contract -v
+      - name: Cache trust tests (offline)
+        run: python3 -m unittest tests.test_cache_trust -v
+      - name: Tool pin tests (offline)
+        run: python3 -m unittest tests.test_tool_pins -v
+      - name: Build estimate tests (offline)
+        run: python3 -m unittest tests.test_estimate_build -v
       - name: Script unit tests (offline)
-        run: python3 -m unittest discover -s tests -p 'test_scripts.py' -v
+        run: |
+          python3 -m unittest discover -s tests -p 'test_scripts.py' -v
       - name: Workflow consistency (offline)
         run: python3 scripts/check_workflows.py
       - name: Python syntax
@@ -63,8 +80,23 @@ jobs:
         run: |
           podman run --rm --privileged --device /dev/fuse --network=host \
             -v "$PWD:/src:rw" -w /src \
-            registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2:64eb0b4930d57a92710822898fb73af6cc1ae35d \
+            registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561
             bst --no-interactive show oci/muramasa.bst
+
+      - name: PR build estimate
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          podman run --rm --privileged --device /dev/fuse --network=host \
+            -v "$PWD:/src:rw" -w /src \
+            registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561
+            bst --no-interactive show --deps all --format '%{name}::%{state}' oci/muramasa.bst \
+            | python3 scripts/estimate-build.py > /tmp/build-estimate.md
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file /tmp/build-estimate.md
 
   image:
     needs: validate

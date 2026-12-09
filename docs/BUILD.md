@@ -9,9 +9,11 @@
   `projectbluefin/actions/bootc-build/setup-runner`)
 
 BuildStream itself runs in the pinned FSDK `bst2` image, so no host install is
-needed. The image digest is set by `BST2_IMAGE` in the `Justfile`. The `bst`
-recipe marks restored git source directories as safe, since a seeded cache can
-contain files owned by another uid.
+needed. The image digest is set by `BST2_IMAGE` in the `Justfile`. CI pins its
+`bst2` image by digest in `.github/workflows/build.yml`
+(`sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561`).
+The `bst` recipe marks restored git source directories as safe, since a seeded
+cache can contain files owned by another uid.
 
 `elements/core/sandbox-tools.bst` stages FSDK's `components/stripper.bst` for
 every `manual` element. Without it, FSDK's `strip-binaries` install command
@@ -83,6 +85,18 @@ CI jobs run on `ubuntu-26.04` hosted runners.
    - save the cache (`just cache-push`)
 
 PRs run everything up to and including the scan, but do not push or sign.
+
+### PR build estimate
+
+On pull requests, `validate` runs `bst show --deps all --format '%{name}::%{state}'` for `oci/muramasa.bst`. It pipes the output into `scripts/estimate-build.py`, which counts element states and lists elements that are not `cached` or `available`. `gh pr comment` posts the Markdown summary on the PR. The step uses `continue-on-error`, so an estimate failure does not block the job or add a required check.
+
+The estimate builds nothing. It reads the state BuildStream reports after cache restore. It does not build elements, fetch sources, or predict build time.
+
+The estimate has these limits:
+
+- It covers the default flavor. The `image` job summaries carry separate estimates for both flavors.
+- The comment lists at most 25 unsatisfied elements. It gives the count of any remainder.
+- Fork PRs get a read-only `GITHUB_TOKEN`, so the comment cannot be posted there.
 
 ## Updating sources
 
