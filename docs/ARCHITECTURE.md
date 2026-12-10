@@ -29,8 +29,8 @@ tarballs pinned by SHA-256 in `include/versions.yml`. Its unit is patched to the
 image's `/usr/bin` layout and installed under `%{indep-libdir}/systemd`, with
 `80-tailscale.preset` enabling `tailscaled.service`. The element sits in the
 shared `base/runtime.bst` closure, so both GPU flavors get it. The upstream
-Go binaries keep their DWARF: FSDK's `install-extra` stripper fails on them,
-so this element skips it as the other prebuilt binary elements do.
+Go binaries keep their DWARF, so this element sets `strip-binaries: ""` to
+skip FSDK's stripper, as Dakota does for its prebuilt binaries.
 
 ## GPU flavors
 
