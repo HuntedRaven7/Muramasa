@@ -38,7 +38,9 @@ step the CAS stays empty and every build starts from scratch.
 (`hashFiles` in `build.yml`), not from the whole graph. Slice keys append the
 slice id: `bst-${os}-${flavor}-${slice}-${schema}-${hash}`, where `${slice}` is
 `core` or `chunk-0` through `chunk-7`. The sources cache uses a wider key
-covering `include/**/*.yml`, `elements/**/*.bst` and `patches/**/*`.
+covering `include/**/*.yml`, `elements/**/*.bst` and `patches/**/*`. Slice jobs
+only restore that sources cache; the `image` job is the sole writer, so parallel
+slices do not race to save the same key.
 
 A slice publishes its exact key only when its build finishes inside the soft
 budget. A failed or timed-out slice publishes two other tags:
