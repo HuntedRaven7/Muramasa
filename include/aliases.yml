@@ -8,7 +8,11 @@ aliases:
   github_raw: https://raw.githubusercontent.com/
   gitlab: https://gitlab.com/
   freedesktop: https://gitlab.freedesktop.org/
-  gnome: https://gitlab.gnome.org/GNOME/
+  # GitLab GNOME had repeated 503s during CI; GitHub is a reviewed mirror and
+  # carries the pinned commits. Alias mirrors do not change artifact keys.
+  gnome:
+  - https://gitlab.gnome.org/GNOME/
+  - https://github.com/GNOME/
   codeberg: https://codeberg.org/
   kernel: https://git.kernel.org/pub/scm/
   pypi: https://files.pythonhosted.org/packages/
