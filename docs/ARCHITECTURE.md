@@ -7,6 +7,7 @@ then compose the final rootfs with `build-oci` and rechunk it in CI.
 ## Build graph
 
 ```
+dakota.bst (junction, green Dakota commit)
 freedesktop-sdk.bst (junction, x86-64-v3)
 ├── base/runtime.bst        systemd, dbus, CLI tools, firewalld
 ├── base/kernel-ogc.bst     OGC kernel + local config fragments
@@ -77,15 +78,65 @@ NVIDIA's build also needs `pahole.bst` staged because the kernel enables BTF.
 - `containers.bootc=1` label on the OCI image
 - `bootc container lint` gates every build
 
-## GNOME Build Meta junction
+## Dakota junction and cache alignment
 
-The GNOME and Bluefin artifact caches are pull-only inputs in `project.conf`.
-The FSDK junction mirrors Dakota's `x86_64_v3` boolean conditional and
-component overrides, and a pinned `gnome-build-meta.bst` junction provides the
-SDK elements those overrides reference. This makes artifact keys match the
-published GNOME cache without installing GNOME Shell or GNOME OS in the image.
-The junction carries only GNOME Build Meta's SDK elements, not a desktop
-session.
+`elements/dakota.bst` pins Dakota commit
+`96f2055dbfc6a1081aa35789291348755b2b84ce`, the newest `build.yml` push on
+`testing` with a successful run. `include/versions.yml` holds the commit and
+its SHA-256; `elements/dakota.bst` builds the tarball URL from them.
+Move both pins together when updating the junction.
+Dakota's elements keep the keys from that build and download from
+`cache.projectbluefin.io` and `gbm.gnome.org`. Elements added in Muramasa build
+locally.
+
+The junction passes only `arch` and the same `x86_64_v3` conditional our other
+junctions use. It has no overrides. `gaming` stays false, so Dakota's kernel
+and gaming stacks stay out of the image. `secure_boot_signing` stays out so
+the final signing step cannot re-key cached Dakota elements.
+
+`gnome-build-meta.bst` sets `recc: passthrough`, as Dakota does. Our patch
+queue keeps `0003-initramfs-boot-modules.patch` and
+`0005-systemd-set-time-epoch.patch`. `0005` changes
+`core-deps/systemd-base.bst`, so systemd and its dependents cannot come from
+the GNOME cache. That cost is deliberate. Without the patch, systemd resets
+the boot clock to 2011 once the pinned source date is more than 15 years old.
+`0004-recc-bounded-parallelism.patch` is obsolete with `recc: passthrough`
+and must be removed from the patch queue. Our `0003` lacks Dakota's Fusion
+MPT modules, so the initramfs element also re-keys. Dakota's
+`0006-drop-sushi.patch` is not applicable because Muramasa does not install
+GNOME Shell.
+
+### Mappings into `dakota.bst`
+
+| GNOME nested junction | Replacement | Evidence |
+| --- | --- | --- |
+| `plugins/buildstream-plugins.bst` | `dakota.bst:plugins/buildstream-plugins.bst` | Same URL, track, exclude and ref `2.8.0-0-g2681232038711d5c3d4ef1ecc962321c33ec72c1`. |
+| `plugins/buildstream-plugins-community.bst` | `dakota.bst:plugins/buildstream-plugins-community.bst` | Same PyPI tarball URL and SHA-256 `6101ba093ed9a3c27f9faeefbcf08742b4c1e248e08c401df938bbeacbea0744`. |
+
+### Refusals
+
+- `freedesktop-sdk.bst`: ours pins `freedesktop-sdk-26.08.4` and overrides
+  components to GNOME SDK elements. Dakota pins `freedesktop-sdk-26.08.6` and
+  overrides a different set, including the kernel and libical. Replacing ours
+  with Dakota's would re-key the whole graph.
+- `gnome-build-meta.bst`: ours is `51.1-36-g8a89846df11e86cee57c728a86a247e61d604b84`;
+  Dakota's is `51.2-0-gfae3e8fcaa139b3aeea77a3a60a3d82258af041c`. Different
+  source keys, so no swap.
+- `gaming/steam-libs-i686-compose.bst`: the file matches Dakota, but only the
+  local `gaming/steam-libs-i686.bst` depends on it. A junction override cannot
+  redirect a local element.
+- `gaming/gtk2-i686.bst` and `gaming/steam-libs-i686-compat.bst`: the pinned
+  payloads match, but our install commands add `set -eu`, which changes the
+  cache key.
+- `gaming/steam-libs-i686.bst`: Dakota adds `runtime-depends` and an overlap
+  whitelist.
+- `gaming/gamescope.bst`: Dakota uses the OpenGamingCollective fork and a
+  different ref; ours builds Valve's pinned source.
+- `core/sandbox-tools.bst`: Dakota stages bash and gcc-libs; ours stages the
+  stripper toolchain.
+- Basename matches such as `tailscale.bst`, `brew.bst`, `zig.bst`,
+  `os-release.bst` and `nvidia-drivers.bst` carry different sources or service
+  assumptions. None is aliased.
 
 ## Runtime users and units
 

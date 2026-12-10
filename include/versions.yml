@@ -11,6 +11,11 @@ variables:
   buildstream-plugins-ref: "2.8.0-0-g2681232038711d5c3d4ef1ecc962321c33ec72c1"
   buildstream-plugins-community-ref: "6101ba093ed9a3c27f9faeefbcf08742b4c1e248e08c401df938bbeacbea0744"
 
+  # --- Dakota junction ------------------------------------------------------
+  # Tarball of the newest build.yml push on testing with a successful run.
+  dakota-ref: "96f2055dbfc6a1081aa35789291348755b2b84ce"
+  dakota-tarball-sha256: "bb243f35fc52f4f6268d6b5db89f60e9cb2cc5daa50f18a2df31205037011ac3"
+
   # --- Compositor and shell -------------------------------------------------
   # Umbriel: no release/tag exists; pinned to a reviewed main commit (2026-12-06).
   umbriel-ref: "b8c5bfd4a9a19a3689c7689d8bce0c45736ec7b2"
