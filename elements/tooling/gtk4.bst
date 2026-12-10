@@ -1,6 +1,9 @@
 kind: meson
 description: GTK4, required by Nautilus. Not present in FSDK 26.08.
 
+variables:
+  meson-local: >-
+    -Dmedia-gstreamer=disabled
 build-depends:
 - core/sandbox-tools.bst
 - freedesktop-sdk.bst:public-stacks/buildsystem-meson.bst
