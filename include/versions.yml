@@ -99,6 +99,8 @@ variables:
   ogc-localversion: "-ogc1"
   ogc-kernel-ref: "v7.3.6-ogc5-0-g6795258ab2917fa00c0d8971fc3e39dbaf866ef5"
   gamescope-ref: "4c506b04cd1752271b0cd9ad53e959d7136e51f9"
+  gamescope-glm-ref: "0af55ccecd98d4e5a8d1fad7de25ba429d60e863"
+  gamescope-stb-ref: "5736b15f7ea0ffb08dd38af21067c314d6a3aae9"
 
   # --- Native Steam --------------------------------------------------------
   # Valve's versioned launcher .deb in the apt pool (not the churning CDN URL).

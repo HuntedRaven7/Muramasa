@@ -31,7 +31,8 @@ config:
       --sysconfdir="%{sysconfdir}" \
       --libdir="%{libdir}" \
       --enable-nftables \
-      --without-dbus-python
+      --without-dbus-python \
+      --disable-docs
   install-commands:
   - |
     set -eu

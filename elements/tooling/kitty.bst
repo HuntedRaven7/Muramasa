@@ -25,6 +25,7 @@ config:
   install-commands:
   - |
     set -eu
+    rm -rf "%{install-root}/opt/kitty"
     mkdir -p "%{install-root}/opt/kitty" "%{install-root}%{bindir}" \
              "%{install-root}%{datadir}"
     tar -xf kitty.txz -C "%{install-root}/opt/kitty" \
