@@ -19,7 +19,7 @@ bst *ARGS:
       -v "{{justfile_directory()}}:/src:rw" \
       -v "${HOME}/.cache/buildstream:/root/.cache/buildstream:rw" \
       -w /src "{{bst2_image}}" \
-      bash -c 'git config --global --add safe.directory "*" && bst --colors "$@"' -- --no-interactive {{ARGS}}
+      bash -c 'git config --global --add safe.directory "*" && bst --config /src/buildstream-ci.conf --colors "$@"' -- --no-interactive {{ARGS}}
 
 # Flavor-aware shortcut: `just flavor-build nvidia` builds -o nvidia true.
 flavor-build flavor="base":
@@ -44,7 +44,7 @@ bootstrap-cache tag="bst-Linux-base-partial":
 
 # Show how many elements of a target are already in the local cache.
 cache-status target="oci/muramasa.bst":
-    just bst show --deps all --format '%{name}||%{state}' "{{target}}" \
+    just bst show --deps all --format '%{name}::%{state}' "{{target}}" \
       | python3 scripts/bst-local-cache.py states
 
 cache-push:
@@ -58,7 +58,7 @@ unit-tests:
     #!/usr/bin/env bash
     set -euo pipefail
     modules=()
-    for name in test_scripts test_docs_contract test_cache_trust test_local_sources test_tool_pins test_estimate_build; do
+    for name in test_scripts test_docs_contract test_cache_trust test_local_sources test_tool_pins test_estimate_build test_alignment_check test_cache_config test_update_dakota; do
       if [[ -f "tests/${name}.py" ]]; then
         modules+=("tests.${name}")
       fi

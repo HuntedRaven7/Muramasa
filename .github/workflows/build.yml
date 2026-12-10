@@ -64,6 +64,12 @@ jobs:
         run: python3 -m unittest tests.test_tool_pins -v
       - name: Build estimate tests (offline)
         run: python3 -m unittest tests.test_estimate_build -v
+      - name: Alignment tests (offline)
+        run: python3 -m unittest tests.test_alignment_check -v
+      - name: Cache config tests (offline)
+        run: python3 -m unittest tests.test_cache_config -v
+      - name: Dakota updater tests (offline)
+        run: python3 -m unittest tests.test_update_dakota -v
       - name: Script unit tests (offline)
         run: |
           python3 -m unittest discover -s tests -p 'test_scripts.py' -v
