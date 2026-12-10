@@ -108,10 +108,11 @@ GNOME Shell.
 
 ### Mappings into `dakota.bst`
 
-| GNOME nested junction | Replacement | Evidence |
-| --- | --- | --- |
-| `plugins/buildstream-plugins.bst` | `dakota.bst:plugins/buildstream-plugins.bst` | Same URL, track, exclude and ref `2.8.0-0-g2681232038711d5c3d4ef1ecc962321c33ec72c1`. |
-| `plugins/buildstream-plugins-community.bst` | `dakota.bst:plugins/buildstream-plugins-community.bst` | Same PyPI tarball URL and SHA-256 `6101ba093ed9a3c27f9faeefbcf08742b4c1e248e08c401df938bbeacbea0744`. |
+No GNOME nested junction is mapped to Dakota today. Both plugin junctions were
+tried with matching pins, but BuildStream then loaded
+`buildstream-plugins-community` in multiple contexts and rejected the graph.
+Allowing that needs a `junctions.duplicates` declaration covering every
+instance; the cache saving is not worth that coupling yet.
 
 ### Refusals
 

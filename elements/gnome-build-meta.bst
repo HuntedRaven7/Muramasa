@@ -30,7 +30,3 @@ config:
     # kernel. Ours is 26.08.4 with GNOME SDK overrides, so mapping this to
     # Dakota would re-key the whole graph.
     freedesktop-sdk.bst: freedesktop-sdk.bst
-    # Both plugin junctions carry Dakota's exact pins. Reusing Dakota's copies
-    # keeps the cache keys GNOME's plugin-built elements had in Dakota.
-    plugins/buildstream-plugins.bst: dakota.bst:plugins/buildstream-plugins.bst
-    plugins/buildstream-plugins-community.bst: dakota.bst:plugins/buildstream-plugins-community.bst
