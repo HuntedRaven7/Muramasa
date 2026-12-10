@@ -10,6 +10,7 @@ build-depends:
 - freedesktop-sdk.bst:components/pango.bst
 - freedesktop-sdk.bst:components/gdk-pixbuf.bst
 - freedesktop-sdk.bst:components/librsvg.bst
+- freedesktop-sdk.bst:components/graphene.bst
 - freedesktop-sdk.bst:components/libepoxy.bst
 - freedesktop-sdk.bst:components/cairo.bst
 - freedesktop-sdk.bst:components/freetype.bst
