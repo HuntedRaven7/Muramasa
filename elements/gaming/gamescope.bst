@@ -4,6 +4,8 @@ description: |
   replacing it: the gaming session is launched explicitly via the desktop
   entry installed by gaming/session.bst.
 
+variables:
+  strip-binaries: ""
 build-depends:
 - freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
 - freedesktop-sdk.bst:components/xwayland.bst
