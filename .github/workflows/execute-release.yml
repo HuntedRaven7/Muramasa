@@ -188,11 +188,11 @@ jobs:
           skopeo copy --all "$base" "docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable"
           skopeo copy --all "$nvidia" "docker://ghcr.io/${IMAGE_OWNER}/muramasa:stable-nvidia"
       - name: Generate release notes
-        uses: projectbluefin/actions/bootc-build/generate-release-notes@3ab43283cb0ec8bc62aa18208ccc4978a0fd4c44 # v1
+        uses: projectbluefin/actions/bootc-build/generate-release-notes@6f33e16bf3ba4e35d152b869777b5cea96951e2c # v1
         with:
           config: cliff.toml
       - name: Create release
-        uses: projectbluefin/actions/bootc-build/create-release@3ab43283cb0ec8bc62aa18208ccc4978a0fd4c44 # v1
+        uses: projectbluefin/actions/bootc-build/create-release@6f33e16bf3ba4e35d152b869777b5cea96951e2c # v1
         with:
           image: ghcr.io/${{ env.IMAGE_OWNER }}/muramasa
           digest: ${{ needs.preflight.outputs.base_digest }}
