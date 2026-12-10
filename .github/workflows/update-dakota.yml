@@ -1,0 +1,34 @@
+name: update-dakota
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: testing
+          persist-credentials: false
+      - name: Pin the newest green Dakota build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/update-dakota.sh
+      - name: Open or update the pull request
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
+        with:
+          # GITHUB_TOKEN cannot open PRs here. The action updates one topic
+          # branch and never pushes to testing or merges the PR.
+          token: ${{ secrets.ADMIN_TOKEN }}
+          base: testing
+          branch: chore/update-dakota
+          commit-message: 'chore: update Dakota pin'
+          title: 'chore: update Dakota pin'
+          body: 'Pins the Dakota junction to the newest commit with a successful build.yml push run on testing. Review the pinned tarball digest and upstream changelogs before merging.'
