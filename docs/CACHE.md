@@ -9,14 +9,18 @@ Muramasa uses three caches:
 | Muramasa cache | `ghcr.io/huntedraven7/muramasa-cache` | pull + push |
 
 The upstream caches are FSDK-based, so they contain reusable artifacts for our
-junction even though Muramasa does not ship GNOME Shell. They are configured in
-`project.conf` under both `artifacts` and `source-caches`.
+junction even though Muramasa does not ship GNOME Shell. `project.conf` lists
+them for the top-level project, and `buildstream-ci.conf` lists them as
+pull-only servers for CI jobs. A project's `project.conf` remotes do not reach
+junction elements, so the CI file is what lets Dakota's artifacts be reused.
+The GHCR cache is an OCI archive of the local CAS, not a BuildStream cache
+server. `scripts/bst-cache-oci.sh` restores it into `/root/.cache/buildstream`.
 
-Pulling from these caches means trusting two third parties to have built the
-artifacts from exactly the pinned sources. BuildStream verifies artifact keys
-against the local element and source definitions, so a mismatched or tampered
-artifact is rejected rather than used. We still depend on GNOME and Bluefin
-being available and honest about their cache contents; the pin set in
+Pulling from GNOME and Bluefin means trusting two third parties to have built
+the artifacts from exactly the pinned sources. BuildStream verifies artifact
+keys against the local element and source definitions, so a mismatched or
+tampered artifact is rejected rather than used. We still depend on GNOME and
+Bluefin being available and honest about their cache contents; the pin set in
 `include/versions.yml` is what anchors that trust.
 
 ## Why the Muramasa cache is in GHCR
@@ -68,10 +72,20 @@ ignored. Each push logs the source size, archive size and destination tag. The
 archive uses a relative path because `oras` rejects
 absolute paths. The FSDK junction mirrors Dakota's boolean `x86_64_v3`
 conditional so artifact keys match the upstream caches; passing a string
-variable would change every key and force a full rebuild. Both FSDK patch
-queues from Dakota are applied for the same reason. Only the FSDK/GNOME Build
-Meta portion of the graph can hit Bluefin's cache; Muramasa's own compositor,
-tooling and shell elements are built locally and cached in GHCR.
+variable would change every key and force a full rebuild. Dakota's
+`patches/freedesktop-sdk-dakota` queue is still applied for the same reason.
+The old `patches/freedesktop-sdk/0001-project.conf-Add-GNOME-CAS-servers.patch`
+is removed. It changed the junction's `project.conf` and its cache keys.
+`buildstream-ci.conf` now declares those cache servers for junction elements.
+Only the FSDK/GNOME Build Meta portion of the graph can hit Bluefin's cache;
+Muramasa's own compositor, tooling and shell elements are built locally and
+cached in GHCR.
+Every other patch in a junction queue must match Dakota's green commit, because
+a local patch changes cache keys. Dakota's commit
+`96f2055dbfc6a1081aa35789291348755b2b84ce` has only
+`0003-initramfs-boot-modules.patch` and `0006-drop-sushi.patch` in its GNOME
+Build Meta queue. It sets `recc: passthrough` as a junction option instead of
+patching `project.conf`.
 Plugin junctions are pinned to Dakota's versions (`buildstream-plugins` 2.8.0
 and `buildstream-plugins-community` 2.4.0) so GBM's plugin declarations resolve
 with matching keys. `cache-clean.yml` prunes old cache tags.
