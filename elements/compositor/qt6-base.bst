@@ -4,6 +4,8 @@ description: |
   Qt's own ICU 73 libraries are installed under the image prefix. No Qt
   sources are compiled.
 
+variables:
+  strip-binaries: ""
 build-depends:
 - core/sandbox-tools.bst
 - freedesktop-sdk.bst:components/libarchive.bst

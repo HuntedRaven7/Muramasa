@@ -4,6 +4,8 @@ description: |
   The bundle carries its own Python and libraries under /opt/kitty.
   Only its launchers and desktop integration are linked into the /usr layout.
 
+variables:
+  strip-binaries: ""
 sources:
 - kind: remote
   filename: kitty.txz

@@ -6,6 +6,8 @@ description: |
   from qtdeclarative and WaylandClientPrivate from qtbase; this archive adds
   the WaylandClientFeaturesPrivate package and shell-integration plugins.
 
+variables:
+  strip-binaries: ""
 build-depends:
 - core/sandbox-tools.bst
 - freedesktop-sdk.bst:components/libarchive.bst

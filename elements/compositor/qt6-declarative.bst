@@ -1,6 +1,8 @@
 kind: manual
 description: Qt 6 declarative/QML runtime from Qt's pinned online prebuilt archive.
 
+variables:
+  strip-binaries: ""
 build-depends:
 - core/sandbox-tools.bst
 - freedesktop-sdk.bst:components/libarchive.bst
