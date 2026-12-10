@@ -67,6 +67,9 @@ jobs:
       - name: Script unit tests (offline)
         run: |
           python3 -m unittest discover -s tests -p 'test_scripts.py' -v
+      - name: Chunk timeout check
+        run: python3 scripts/chunk-plan.py check-timeouts
+
       - name: Workflow consistency (offline)
         run: python3 scripts/check_workflows.py
       - name: Python syntax
@@ -82,7 +85,7 @@ jobs:
           podman run --rm --privileged --device /dev/fuse --network=host \
             -v "$PWD:/src:rw" -w /src \
             registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561
-            bst --no-interactive show oci/muramasa.bst
+            bst --config /src/buildstream-ci.conf --no-interactive show oci/muramasa.bst
 
       - name: PR build estimate
         if: github.event_name == 'pull_request'
@@ -95,8 +98,13 @@ jobs:
           podman run --rm --privileged --device /dev/fuse --network=host \
             -v "$PWD:/src:rw" -w /src \
             registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561
-            bst --no-interactive show --deps all --format '%{name}::%{state}' oci/muramasa.bst \
-            | python3 scripts/estimate-build.py > /tmp/build-estimate.md
+            bst --config /src/buildstream-ci.conf --no-interactive artifact show --deps all oci/muramasa.bst > /tmp/build-artifacts.txt
+          podman run --rm --privileged --device /dev/fuse --network=host \
+            -v "$PWD:/src:rw" -w /src \
+            registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561
+            bst --config /src/buildstream-ci.conf --no-interactive show --deps all --format '%{name}::%{kind}::%{state}::%{deps}' oci/muramasa.bst \
+            | tee /tmp/build-show.txt \
+            | python3 scripts/estimate-build.py --show-file /tmp/build-show.txt --artifact-show /tmp/build-artifacts.txt > /tmp/build-estimate.md
           gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file /tmp/build-estimate.md
 
   plan:

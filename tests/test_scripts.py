@@ -374,10 +374,15 @@ class ChunkPlanTests(unittest.TestCase):
         "solo-2.bst::buildable::[]",
     ]
 
-    def plan(self, rows: list[str] | None = None):
+    def plan(self, rows: list[str] | None = None, times: dict[str, int] | None = None):
         out = Path(tempfile.mkdtemp(prefix="chunk-plan-test-")) / "plan.json"
         self.addCleanup(shutil.rmtree, out.parent)
-        result = run(self.script, "plan", "--output", str(out), input_text="\n".join(rows or self.rows))
+        args = ["plan", "--output", str(out)]
+        if times is not None:
+            times_path = out.parent / "times.json"
+            times_path.write_text(json.dumps({"seconds": times}), encoding="utf-8")
+            args.extend(["--times", str(times_path)])
+        result = run(self.script, *args, input_text="\n".join(rows or self.rows))
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(out.read_text(encoding="utf-8")), out
 
@@ -446,6 +451,60 @@ class ChunkPlanTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), ["a.bst", "b.bst", "shared.bst"])
 
+
+    def test_recorded_times_spread_heavy_elements(self) -> None:
+        rows = [f"heavy-{index}.bst::buildable::[]" for index in range(3)]
+        rows += [f"light-{index}.bst::buildable::[]" for index in range(8)]
+        times = {f"heavy-{index}.bst": 1800 - index * 100 for index in range(3)}
+        plan, _out = self.plan(rows, times)
+        owners = {
+            name: slice_id
+            for slice_id, elements in plan["slices"].items()
+            for name in elements
+        }
+        self.assertEqual(len({owners[name] for name in times}), len(times))
+        self.assertNotIn("core", {owners[name] for name in times})
+
+    def test_weighted_plan_keeps_cross_slice_dependency_in_core(self) -> None:
+        rows = [
+            "a.bst::buildable::['b.bst']",
+            "b.bst::buildable::[]",
+            "c.bst::buildable::[]",
+        ]
+        plan, _out = self.plan(rows, {"a.bst": 100, "b.bst": 50})
+        self.assertIn("b.bst", plan["slices"]["core"])
+        self.assertNotIn("b.bst", plan["slices"]["chunk-1"])
+
+    def test_timeout_check_accepts_current_workflows(self) -> None:
+        result = run(
+            self.script, "check-timeouts",
+            str(REPO / ".github/workflows/build.yml"),
+            str(REPO / ".github/workflows/build-chunk.yml"),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_timeout_check_rejects_short_hard_timeout(self) -> None:
+        path = Path(tempfile.mkdtemp(prefix="chunk-timeout-test-")) / "chunk.yml"
+        self.addCleanup(shutil.rmtree, path.parent)
+        path.write_text(
+            "jobs:\n  slice:\n    timeout-minutes: 300\n"
+            "    steps:\n      - run: timeout --signal=TERM --kill-after=60 270m bst build x.bst\n",
+            encoding="utf-8",
+        )
+        result = run(self.script, "check-timeouts", str(path))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("hard timeout 300m", result.stderr)
+
+    def test_slice_workflow_skips_build_on_cache_hit(self) -> None:
+        text = (REPO / ".github/workflows/build-chunk.yml").read_text(encoding="utf-8")
+        self.assertIn("id: slice-cache", text)
+        self.assertRegex(
+            text, r"- name: Build slice\n\s+if: steps\.slice-cache\.outputs\.hit != 'true'"
+        )
+        self.assertRegex(
+            text,
+            r"- name: Save slice cache\n\s+if: always\(\) && steps\.slice-cache\.outputs\.hit != 'true'",
+        )
 
 class WorkflowCheckerTests(unittest.TestCase):
 
