@@ -5,7 +5,11 @@ description: |
   entry installed by gaming/session.bst.
 
 variables:
-  strip-binaries: ""
+  meson-local: >-
+    --wrap-mode=nodownload
+    -Denable_openvr_support=false
+    -Denable_tests=false
+    -Dbenchmark=disabled
 build-depends:
 - freedesktop-sdk.bst:public-stacks/buildsystem-meson.bst
 - freedesktop-sdk.bst:components/meson.bst
@@ -34,3 +38,9 @@ sources:
   url: github:nothings/stb.git
   ref: '%{gamescope-stb-ref}'
   directory: subprojects/stb
+config:
+  configure-commands:
+  - |
+    cp subprojects/packagefiles/glm/meson.build subprojects/glm/meson.build
+    cp subprojects/packagefiles/stb/meson.build subprojects/stb/meson.build
+    %{meson}
