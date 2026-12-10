@@ -30,3 +30,6 @@ config:
     # kernel. Ours is 26.08.4 with GNOME SDK overrides, so mapping this to
     # Dakota would re-key the whole graph.
     freedesktop-sdk.bst: freedesktop-sdk.bst
+    # Use our own junctions, not copies from GNOME Build Meta.
+    plugins/buildstream-plugins.bst: plugins/buildstream-plugins.bst
+    plugins/buildstream-plugins-community.bst: plugins/buildstream-plugins-community.bst

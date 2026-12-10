@@ -112,7 +112,8 @@ No GNOME nested junction is mapped to Dakota today. Both plugin junctions were
 tried with matching pins, but BuildStream then loaded
 `buildstream-plugins-community` in multiple contexts and rejected the graph.
 Allowing that needs a `junctions.duplicates` declaration covering every
-instance; the cache saving is not worth that coupling yet.
+instance; the cache saving is not worth that coupling yet. The plugin junctions
+stay overridden to our local copies, as they were before the Dakota mapping.
 
 ### Refusals
 
