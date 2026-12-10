@@ -13,7 +13,7 @@ CONFIG = "buildstream-ci.conf"
 CACHE_DOC = "docs/CACHE.md"
 URL_RE = re.compile(r"^\s*- url:\s*(\S+)")
 HOST_RE = re.compile(r"(?:https?://)?([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)")
-OCI_RE = re.compile(r"\bghcr\.io/[A-Za-z0-9._/-]+")
+OCI_RE = re.compile(r"\bghcr\.io\b")
 
 
 def host(value: str) -> str:
@@ -57,10 +57,11 @@ def declared_hosts(text: str) -> set[str]:
         for match in (URL_RE.match(line) for line in section(text, name))
         if match
     }
-    # GHCR is an OCI transport restored into cachedir, not a BuildStream server.
-    match = OCI_RE.search(text)
-    if match:
-        hosts.add(host(match.group(0)))
+    # GHCR is an OCI transport implemented by scripts/bst-cache-oci.sh, not a
+    # BuildStream cache server.
+    script = (ROOT / "scripts/bst-cache-oci.sh").read_text(encoding="utf-8")
+    if OCI_RE.search(script):
+        hosts.add("ghcr.io")
     return hosts
 
 
@@ -131,7 +132,7 @@ class CacheConfigTest(unittest.TestCase):
             config = (root / CONFIG).read_text(encoding="utf-8")
             self.assertEqual(
                 documented_hosts(doc) - declared_hosts(config),
-                {"gbm.gnome.org", "ghcr.io"},
+                {"gbm.gnome.org"},
             )
             self.assertEqual(
                 project_conf_cache_patches(root),
