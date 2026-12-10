@@ -88,14 +88,27 @@ PRs run everything up to and including the scan, but do not push or sign.
 
 ### PR build estimate
 
-On pull requests, `validate` runs `bst show --deps all --format '%{name}::%{state}'` for `oci/muramasa.bst`. It pipes the output into `scripts/estimate-build.py`, which counts element states and lists elements that are not `cached` or `available`. `gh pr comment` posts the Markdown summary on the PR. The step uses `continue-on-error`, so an estimate failure does not block the job or add a required check.
+On pull requests, `validate` runs `bst show --deps all --format '%{name}::%{kind}::%{state}::%{deps}'` for `oci/muramasa.bst`. It also runs `bst artifact show --deps all` for the same target. Both outputs are passed to `scripts/estimate-build.py --show-file ... --artifact-show ...`. The script counts element states, lists elements that are not `cached` or `available`, and appends a cache alignment summary. `gh pr comment` posts the Markdown summary on the PR. The step uses `continue-on-error`, so an estimate failure does not block the job or add a required check.
 
 The estimate builds nothing. It reads the state BuildStream reports after cache restore. It does not build elements, fetch sources, or predict build time.
+
+#### Cache alignment
+
+`scripts/alignment-check.py` lists junction elements whose `bst artifact show` state is `not cached` or `failed`. Elements marked `cached` or `available` are absent. The analyzer reads junction overrides and patch queues from the local `.bst` files and gives each finding one cause:
+
+- `local override`: the element path is a key in its junction's `config.overrides`, or the element name is an override target.
+- `patch`: a patch file in one of the junction's `patch_queue` directories names the element.
+- `local dependency`: the element reaches a local element that is not cached.
+- `other`: none of the above.
+
+Run the analyzer on its own with `--show FILE --artifact FILE --root DIR`. Use `--summary` for the short PR form and `--self-test` for offline parsing checks.
 
 The estimate has these limits:
 
 - It covers the default flavor. The `image` job summaries carry separate estimates for both flavors.
-- The comment lists at most 25 unsatisfied elements. It gives the count of any remainder.
+- The comment lists at most 25 unsatisfied elements and at most five alignment findings. It gives the count of any remainder.
+- Only elements present in the `bst artifact show` output are classified. Empty artifact output is an error, not a clean result.
+- Patch attribution matches words in patch filenames. A renamed patch may be reported as `other`.
 - Fork PRs get a read-only `GITHUB_TOKEN`, so the comment cannot be posted there.
 
 ## Updating sources
