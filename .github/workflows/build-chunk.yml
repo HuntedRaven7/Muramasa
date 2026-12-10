@@ -69,8 +69,23 @@ jobs:
           echo "BST_CACHE_REF=ghcr.io/${{ env.IMAGE_OWNER }}/muramasa-cache" >> "$GITHUB_ENV"
           echo "BST_CACHE_SLICE=${{ inputs.slice }}" >> "$GITHUB_ENV"
 
+      - name: Check exact slice cache
+        id: slice-cache
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if oras manifest fetch "${BST_CACHE_REF}:${BST_CACHE_KEY}" --descriptor >/dev/null 2>&1; then
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+            echo "Exact slice cache exists; skipping build"
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Restore core cache
-        if: inputs.slice != 'core'
+        if: inputs.slice != 'core' && steps.slice-cache.outputs.hit != 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -87,6 +102,7 @@ jobs:
             scripts/bst-cache-oci.sh pull-slice
 
       - name: Restore slice cache
+        if: steps.slice-cache.outputs.hit != 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -94,6 +110,7 @@ jobs:
         run: scripts/bst-cache-oci.sh pull-slice
 
       - name: Build slice
+        if: steps.slice-cache.outputs.hit != 'true'
         id: build-slice
         env:
           SLICE: ${{ inputs.slice }}
@@ -124,7 +141,7 @@ jobs:
           [ "$rc" -eq 0 ] || exit "$rc"
 
       - name: Save slice cache
-        if: always()
+        if: always() && steps.slice-cache.outputs.hit != 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
