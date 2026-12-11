@@ -40,9 +40,9 @@ build-depends:
 - freedesktop-sdk.bst:components/libdecor.bst
 - freedesktop-sdk.bst:components/libinput.bst
 - freedesktop-sdk.bst:components/xorg-lib-xi.bst
-- dakota.bst:gaming/xorg-lib-xres.bst
-- dakota.bst:gaming/xorg-lib-xmu.bst
-- dakota.bst:gaming/luajit.bst
+- gaming/xorg-lib-xres.bst
+- gaming/xorg-lib-xmu.bst
+- gaming/luajit.bst
 
 sources:
 - kind: git_repo
