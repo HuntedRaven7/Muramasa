@@ -101,17 +101,12 @@ junctions use. It has no overrides. `gaming` stays false, so Dakota's kernel
 and gaming stacks stay out of the image. `secure_boot_signing` stays out so
 the final signing step cannot re-key cached Dakota elements.
 
-`gnome-build-meta.bst` sets `recc: passthrough`, as Dakota does. Our patch
-queue keeps `0003-initramfs-boot-modules.patch` and
-`0005-systemd-set-time-epoch.patch`. `0005` changes
-`core-deps/systemd-base.bst`, so systemd and its dependents cannot come from
-the GNOME cache. That cost is deliberate. Without the patch, systemd resets
-the boot clock to 2011 once the pinned source date is more than 15 years old.
-`0004-recc-bounded-parallelism.patch` is obsolete with `recc: passthrough`
-and must be removed from the patch queue. Our `0003` lacks Dakota's Fusion
-MPT modules, so the initramfs element also re-keys. Dakota's
-`0006-drop-sushi.patch` is not applicable because Muramasa does not install
-GNOME Shell.
+`gnome-build-meta.bst` sets `recc: passthrough`, as Dakota does. At GBM 51.2
+we mirror Dakota's patch queue exactly: `0003-initramfs-boot-modules.patch`
+and `0006-drop-sushi.patch`. The old RECC patch is obsolete with
+`recc: passthrough`, and the systemd clock patch is gone because 51.2 already
+sets `-Dtime-epoch` upstream. Matching the ref, options and patch queue is
+what lets junction elements come from the GNOME and Bluefin caches.
 
 ### Mappings into `dakota.bst`
 
@@ -121,14 +116,17 @@ tried with matching pins, but BuildStream then loaded
 Allowing that needs a `junctions.duplicates` declaration covering every
 instance; the cache saving is not worth that coupling yet. The plugin junctions
 stay overridden to our local copies, as they were before the Dakota mapping.
+`gaming/gamescope.bst` now takes `xorg-lib-xres.bst`, `xorg-lib-xmu.bst` and
+`luajit.bst` from Dakota's `gaming/` directory at the green commit instead of
+maintaining local copies.
 
 ### Refusals
 
 - `freedesktop-sdk.bst`: both pin `freedesktop-sdk-26.08.6`; our component
   overrides still differ from Dakota's, so those elements keep local keys.
-- `gnome-build-meta.bst`: aligned with Dakota's green `51.2` ref and its patch
-  queue. Our systemd clock fix is numbered `0100` so it applies after Dakota's
-  patches; it knowingly re-keys the elements it touches.
+- `gnome-build-meta.bst`: aligned with Dakota's green `51.2` ref and its exact
+  patch queue (`0003` and `0006`). Our former systemd clock patch is gone:
+  GBM 51.2 already sets `-Dtime-epoch` itself.
 - `gaming/steam-libs-i686-compose.bst`: the file matches Dakota, but only the
   local `gaming/steam-libs-i686.bst` depends on it. A junction override cannot
   redirect a local element.
