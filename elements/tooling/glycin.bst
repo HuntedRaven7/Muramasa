@@ -11,6 +11,7 @@ build-depends:
 - freedesktop-sdk.bst:components/jpeg.bst
 - freedesktop-sdk.bst:components/libwebp.bst
 - freedesktop-sdk.bst:components/gobject-introspection.bst
+- freedesktop-sdk.bst:components/libheif.bst
 - freedesktop-sdk.bst:components/rust.bst
 - freedesktop-sdk.bst:components/wayland.bst
 

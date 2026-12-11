@@ -13,6 +13,7 @@ variables:
 build-depends:
 - freedesktop-sdk.bst:public-stacks/buildsystem-meson.bst
 - freedesktop-sdk.bst:components/meson.bst
+- freedesktop-sdk.bst:components/xorg-lib-xdamage.bst
 - freedesktop-sdk.bst:components/git.bst
 - freedesktop-sdk.bst:components/glslang.bst
 - freedesktop-sdk.bst:components/pkg-config.bst
