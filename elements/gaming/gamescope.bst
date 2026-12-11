@@ -38,6 +38,10 @@ sources:
   url: github:nothings/stb.git
   ref: '%{gamescope-stb-ref}'
   directory: subprojects/stb
+- kind: git_repo
+  url: github:Joshua-Ashton/vkroots.git
+  ref: '%{gamescope-vkroots-ref}'
+  directory: subprojects/vkroots
 config:
   configure-commands:
   - |

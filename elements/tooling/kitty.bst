@@ -26,7 +26,7 @@ config:
   - |
     set -eu
     rm -rf "%{install-root}/opt/kitty"
-    mkdir -p "%{install-root}/opt/kitty" "%{install-root}%{bindir}" \
+    mkdir -p "%{install-root}/opt/kitty" "%{install-root}%{bindir}" "%{install-root}%{datadir}"
     tar -xf kitty.txz -C "%{install-root}/opt/kitty" \
         --exclude='share/doc'
     for tool in kitty kitten slangc; do
