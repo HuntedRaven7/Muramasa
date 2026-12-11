@@ -24,6 +24,13 @@ freedesktop-sdk.bst (junction, x86-64-v3)
 `compositor/session.bst` is the dependency closure; CI builds
 `oci/muramasa.bst` directly and BuildStream pulls everything else.
 
+Cold slice builds start with an empty artifact cache. Every source build must
+declare its full dev dependency closure, because a cached element can hide a
+missing dependency until a cold build fails. The pinned GTK4, glycin and
+gamescope elements list those dependencies explicitly. gamescope's Meson wraps
+need subprojects. Their libliftoff, glm, stb and vkroots refs are pinned in
+`include/versions.yml`.
+
 `tooling/tailscale.bst` is the one prebuilt network daemon: FSDK has no
 Tailscale package, so the CLI and daemon come from per-architecture release
 tarballs pinned by SHA-256 in `include/versions.yml`. Its unit is patched to the

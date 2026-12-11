@@ -25,6 +25,24 @@ build-depends:
 - freedesktop-sdk.bst:extensions/mesa/mesa.bst
 - freedesktop-sdk.bst:components/pixman.bst
 - compositor/wlroots.bst
+- freedesktop-sdk.bst:components/xorg-lib-xcb.bst
+- freedesktop-sdk.bst:components/xorg-lib-x11.bst
+- freedesktop-sdk.bst:components/xorg-lib-xcomposite.bst
+- freedesktop-sdk.bst:components/xorg-lib-xcursor.bst
+- freedesktop-sdk.bst:components/xorg-lib-xrender.bst
+- freedesktop-sdk.bst:components/xorg-lib-xext.bst
+- freedesktop-sdk.bst:components/xorg-lib-xfixes.bst
+- freedesktop-sdk.bst:components/xorg-lib-xxf86vm.bst
+- freedesktop-sdk.bst:components/xorg-lib-xtst.bst
+- freedesktop-sdk.bst:components/libxkbcommon.bst
+- freedesktop-sdk.bst:components/systemd-libs.bst
+- freedesktop-sdk.bst:components/libdisplay-info.bst
+- freedesktop-sdk.bst:components/libdecor.bst
+- freedesktop-sdk.bst:components/libinput.bst
+- freedesktop-sdk.bst:components/xorg-lib-xi.bst
+- dakota.bst:gaming/xorg-lib-xres.bst
+- dakota.bst:gaming/xorg-lib-xmu.bst
+- dakota.bst:gaming/luajit.bst
 
 sources:
 - kind: git_repo
@@ -43,6 +61,10 @@ sources:
   url: github:Joshua-Ashton/vkroots.git
   ref: '%{gamescope-vkroots-ref}'
   directory: subprojects/vkroots
+- kind: git_repo
+  url: freedesktop:emersion/libliftoff.git
+  ref: '%{gamescope-libliftoff-ref}'
+  directory: subprojects/libliftoff
 config:
   configure-commands:
   - |
