@@ -4,8 +4,8 @@
 podman := env("PODMAN", "podman")
 image_name := env("BUILD_IMAGE_NAME", "muramasa")
 image_tag := env("BUILD_IMAGE_TAG", "latest")
-# Digest of the bst2:64eb0b4930d57a92710822898fb73af6cc1ae35d tag.
-bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561")
+# Digest of the bst2 image with BuildStream 2.8, used by Dakota's GNOME 51.2 junction.
+bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc")
 registry := env("IMAGE_REGISTRY", "ghcr.io/huntedraven7")
 repo_owner := env("REPO_OWNER", "HuntedRaven7")
 nvidia := env("BUILD_NVIDIA", "false")

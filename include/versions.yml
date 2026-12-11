@@ -103,9 +103,6 @@ variables:
   gamescope-stb-ref: "5736b15f7ea0ffb08dd38af21067c314d6a3aae9"
   gamescope-vkroots-ref: "20733b938267dcac60f6ac105dbb757f9cc8df9c"
   gamescope-libliftoff-ref: "8b08dc1c14fd019cc90ddabe34ad16596b0691f4"
-  gamescope-xres-ref: "30c789e5065f7af7d6a03c09e3ceb073ed810bdd"
-  gamescope-xmu-ref: "cdf280f6611932f79ab872832974e8043b1cad6d"
-  gamescope-luajit-ref: "b82d612fe6d4d9901e63cb9fb9d7ddd201b03180"
 
   # --- Native Steam --------------------------------------------------------
   # Valve's versioned launcher .deb in the apt pool (not the churning CDN URL).

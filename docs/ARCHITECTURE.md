@@ -124,13 +124,11 @@ stay overridden to our local copies, as they were before the Dakota mapping.
 
 ### Refusals
 
-- `freedesktop-sdk.bst`: ours pins `freedesktop-sdk-26.08.4` and overrides
-  components to GNOME SDK elements. Dakota pins `freedesktop-sdk-26.08.6` and
-  overrides a different set, including the kernel and libical. Replacing ours
-  with Dakota's would re-key the whole graph.
-- `gnome-build-meta.bst`: ours is `51.1-36-g8a89846df11e86cee57c728a86a247e61d604b84`;
-  Dakota's is `51.2-0-gfae3e8fcaa139b3aeea77a3a60a3d82258af041c`. Different
-  source keys, so no swap.
+- `freedesktop-sdk.bst`: both pin `freedesktop-sdk-26.08.6`; our component
+  overrides still differ from Dakota's, so those elements keep local keys.
+- `gnome-build-meta.bst`: aligned with Dakota's green `51.2` ref and its patch
+  queue. Our systemd clock fix is numbered `0100` so it applies after Dakota's
+  patches; it knowingly re-keys the elements it touches.
 - `gaming/steam-libs-i686-compose.bst`: the file matches Dakota, but only the
   local `gaming/steam-libs-i686.bst` depends on it. A junction override cannot
   redirect a local element.

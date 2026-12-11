@@ -11,7 +11,7 @@
 BuildStream itself runs in the pinned FSDK `bst2` image, so no host install is
 needed. The image digest is set by `BST2_IMAGE` in the `Justfile`. CI pins its
 `bst2` image by digest in `.github/workflows/build.yml`
-(`sha256:2ca3b449b594e9284bd60f436a4efad1365116b7d3d7129fd08b7a4f459d3561`).
+(`sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc`).
 The `bst` recipe marks restored git source directories as safe, since a seeded
 cache can contain files owned by another uid.
 
