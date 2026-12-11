@@ -23,6 +23,6 @@ config:
   - |
     set -eu
     mkdir -p "%{install-root}/opt/zig"
-    tar -xf zig.tar.xz -C "%{install-root}/opt/zig" --strip-components=1
+    tar -xf zig.tar.xz -C "%{install-root}/opt/zig" --strip-components=1 --no-same-owner
     mkdir -p "%{install-root}%{prefix}/bin"
     ln -sf /opt/zig/zig "%{install-root}%{prefix}/bin/zig"

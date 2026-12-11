@@ -21,7 +21,7 @@ case "${1:-}" in
       exit 64
     }
     case "$ref" in
-      *complete* | *partial*)
+      *complete* | *partial* | *core* | *chunk*)
         mkdir -p "$output"
         : >"$output/cas-object"
         printf 'stub archive\n' >"$output/buildstream-cache.tar.zst"

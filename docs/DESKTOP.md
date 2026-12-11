@@ -109,16 +109,16 @@ save path) with its tmpfiles directory. These are inert when the NVIDIA module
 is absent.
 Because FSDK 26.08 carries neither a compositor stack nor Qt6, Umbriel's
 dependencies (`wlroots` 0.20, `nlohmann_json` 3.11.3 and the rest declared in
-`elements/compositor/umbriel.bst`) and Quickshell's Qt6 modules
-(qtbase, qtdeclarative, qtsvg and qtwayland) are built from pinned release tags
-in `elements/compositor/`. QtWayland is included because Quickshell enables
-Wayland by default and, on Qt 6.9+, requires the explicit `WaylandClientPrivate`
-component; `QuickPrivate` comes from qtdeclarative. Umbriel's X11, GL and Pango
-pkg-config providers are declared explicitly in its build dependencies, and its
-`wlroots` element adds the libseat, libudev, Xwayland and EGL dependencies that
-Umbriel checks at configure time.
-Qt builds declare Perl, Python, Ninja and pkg-config so CMake can generate all
-modules, and Ly vendors its pinned `zig-clap` dependency because the build
+`elements/compositor/umbriel.bst`) are built from pinned release tags, while
+Quickshell's Qt6 modules (qtbase, qtdeclarative, qtsvg and qtwayland) are
+installed from pinned upstream prebuilt archives. The archives include Qt's
+ICU 73 libraries; FSDK's pinned libarchive supplies `bsdtar` to unpack them.
+QtWayland is included because Quickshell enables Wayland by default and, on
+Qt 6.9+, requires the explicit `WaylandClientPrivate` component; `QuickPrivate`
+comes from qtdeclarative. Umbriel's X11, GL and Pango pkg-config providers are
+declared explicitly in its build dependencies, and its `wlroots` element adds
+the libseat, libudev, Xwayland and EGL dependencies that Umbriel checks at
+configure time. Ly vendors its pinned `zig-clap` dependency because the build
 sandbox has no network. Nautilus carries a source-built dependency closure for
 the GNOME libraries FSDK does not ship (glycin, gnome-autoar, gnome-desktop,
 libgxdp, libportal, tinysparql and blueprint-compiler).

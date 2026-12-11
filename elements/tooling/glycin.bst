@@ -11,7 +11,17 @@ build-depends:
 - freedesktop-sdk.bst:components/jpeg.bst
 - freedesktop-sdk.bst:components/libwebp.bst
 - freedesktop-sdk.bst:components/gobject-introspection.bst
+- freedesktop-sdk.bst:components/libheif.bst
+- freedesktop-sdk.bst:components/rust.bst
 - freedesktop-sdk.bst:components/wayland.bst
+- freedesktop-sdk.bst:components/libseccomp.bst
+- freedesktop-sdk.bst:components/lcms.bst
+- freedesktop-sdk.bst:components/libjxl.bst
+- freedesktop-sdk.bst:components/fontconfig.bst
+- freedesktop-sdk.bst:components/vala.bst
+- freedesktop-sdk.bst:components/python3.bst
+- freedesktop-sdk.bst:components/cairo.bst
+- tooling/gtk4.bst
 
 sources:
 - kind: git_repo

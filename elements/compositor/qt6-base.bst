@@ -1,54 +1,42 @@
 kind: manual
 description: |
-  Qt 6 base, required by Quickshell. FSDK 26.08 has no Qt6, so it is built from
-  a pinned upstream source. Wayland is enabled; X11/printing are disabled to
-  keep the build small for a compositor-only desktop.
+  Qt 6 base from Qt's pinned online prebuilt archives. The Qt binaries and
+  Qt's own ICU 73 libraries are installed under the image prefix. No Qt
+  sources are compiled.
 
+variables:
+  strip-binaries: ""
 build-depends:
 - core/sandbox-tools.bst
-- freedesktop-sdk.bst:components/perl.bst
-- freedesktop-sdk.bst:components/python3.bst
-- freedesktop-sdk.bst:components/ninja.bst
-- freedesktop-sdk.bst:components/pkg-config.bst
-- freedesktop-sdk.bst:public-stacks/buildsystem-cmake.bst
-- freedesktop-sdk.bst:components/cmake.bst
-- freedesktop-sdk.bst:components/gcc.bst
-- freedesktop-sdk.bst:components/openssl.bst
-- freedesktop-sdk.bst:components/glib.bst
-- freedesktop-sdk.bst:components/wayland.bst
-- freedesktop-sdk.bst:components/wayland-protocols.bst
-- freedesktop-sdk.bst:components/libxkbcommon.bst
-- freedesktop-sdk.bst:components/fontconfig.bst
-- freedesktop-sdk.bst:components/freetype.bst
-- freedesktop-sdk.bst:components/libpng.bst
-- freedesktop-sdk.bst:components/zlib.bst
-- freedesktop-sdk.bst:bootstrap/pcre2.bst
-- freedesktop-sdk.bst:components/dbus.bst
+- freedesktop-sdk.bst:components/libarchive.bst
 
 sources:
-- kind: git_repo
-  url: github:qt/qtbase.git
-  track: 'v%{qt6-version}'
-  ref: '%{qt6-base-ref}'
+- kind: remote
+  filename: qtbase.7z
+  (?):
+  - arch == "x86_64":
+      url: 'https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_%{qt6-repo-version}/qt6_%{qt6-repo-version}/qt.qt6.%{qt6-repo-version}.linux_gcc_64/%{qt6-version}-0-%{qt6-amd64-build}qtbase-Linux-RHEL_9_6-GCC-Linux-RHEL_9_6-X86_64.7z'
+      ref: '%{qt6-amd64-base-sha256}'
+  - arch == "aarch64":
+      url: 'https://download.qt.io/online/qtsdkrepository/linux_arm64/desktop/qt6_%{qt6-repo-version}/qt6_%{qt6-repo-version}/qt.qt6.%{qt6-repo-version}.linux_gcc_arm64/%{qt6-version}-0-%{qt6-arm64-build}qtbase-Linux-Ubuntu_24_04-GCC-Linux-Ubuntu_24_04-AARCH64.7z'
+      ref: '%{qt6-arm64-base-sha256}'
+- kind: remote
+  filename: qt-icu.7z
+  (?):
+  - arch == "x86_64":
+      url: 'https://download.qt.io/online/qtsdkrepository/linux_x64/desktop/qt6_%{qt6-repo-version}/qt6_%{qt6-repo-version}/qt.qt6.%{qt6-repo-version}.linux_gcc_64/%{qt6-version}-0-%{qt6-amd64-build}icu-linux-Rhel8.6-x86_64.7z'
+      ref: '%{qt6-amd64-icu-sha256}'
+  - arch == "aarch64":
+      url: 'https://download.qt.io/online/qtsdkrepository/linux_arm64/desktop/qt6_%{qt6-repo-version}/qt6_%{qt6-repo-version}/qt.qt6.%{qt6-repo-version}.linux_gcc_arm64/%{qt6-version}-0-%{qt6-arm64-build}icu-linux-Debian11.6-arm64.7z'
+      ref: '%{qt6-arm64-icu-sha256}'
 
 config:
-  configure-commands:
+  install-commands:
   - |
     set -eu
-    cmake -S . -B build \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_INSTALL_PREFIX="%{prefix}" \
-      -DFEATURE_wayland=ON \
-      -DFEATURE_xcb=OFF \
-      -DFEATURE_xlib=OFF \
-      -DFEATURE_cups=OFF \
-      -DFEATURE_gif=OFF \
-      -DFEATURE_jpeg=OFF \
-      -DFEATURE_system_zlib=ON \
-      -DFEATURE_openssl=ON \
-      -DINPUT_gui=ON \
-      -DINPUT_widgets=ON
-  build-commands:
-  - cmake --build build --parallel "%{max-jobs}"
-  install-commands:
-  - cmake --install build --prefix "%{install-root}%{prefix}"
+    mkdir qt-install
+    bsdtar -xf qtbase.7z -C qt-install
+    bsdtar -xf qt-icu.7z -C qt-install/lib
+    test -f qt-install/lib/libQt6Core.so.6
+    test -f qt-install/lib/libicuuc.so.73
+    cp -a qt-install/. "%{install-root}%{prefix}/"

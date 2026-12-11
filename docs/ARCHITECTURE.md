@@ -7,6 +7,7 @@ then compose the final rootfs with `build-oci` and rechunk it in CI.
 ## Build graph
 
 ```
+dakota.bst (junction, green Dakota commit)
 freedesktop-sdk.bst (junction, x86-64-v3)
 ├── base/runtime.bst        systemd, dbus, CLI tools, firewalld
 ├── base/kernel-ogc.bst     OGC kernel + local config fragments
@@ -23,12 +24,26 @@ freedesktop-sdk.bst (junction, x86-64-v3)
 `compositor/session.bst` is the dependency closure; CI builds
 `oci/muramasa.bst` directly and BuildStream pulls everything else.
 
+Cold slice builds start with an empty artifact cache. Every source build must
+declare its full dev dependency closure, because a cached element can hide a
+missing dependency until a cold build fails. The pinned GTK4, glycin and
+gamescope elements list those dependencies explicitly. gamescope's Meson wraps
+need subprojects. Their libliftoff, glm, stb and vkroots refs are pinned in
+`include/versions.yml`.
+
 `tooling/tailscale.bst` is the one prebuilt network daemon: FSDK has no
 Tailscale package, so the CLI and daemon come from per-architecture release
 tarballs pinned by SHA-256 in `include/versions.yml`. Its unit is patched to the
 image's `/usr/bin` layout and installed under `%{indep-libdir}/systemd`, with
 `80-tailscale.preset` enabling `tailscaled.service`. The element sits in the
-shared `base/runtime.bst` closure, so both GPU flavors get it.
+shared `base/runtime.bst` closure, so both GPU flavors get it. The upstream
+Go binaries keep their DWARF, so this element sets `strip-binaries: ""` like
+the other prebuilt binary elements; FSDK's stripper cannot split their DWARF.
+`compositor/qt6-*.bst` install pinned Qt 6.11.3 prebuilt archives from Qt's
+online repository instead of compiling Qt. Each archive is pinned by SHA-256 in
+`include/versions.yml`, and Qt's ICU 73 libraries ship beside the modules.
+`bsdtar` from FSDK's pinned libarchive unpacks the archives. The same elements
+serve both GPU flavors.
 
 ## GPU flavors
 
@@ -70,15 +85,63 @@ NVIDIA's build also needs `pahole.bst` staged because the kernel enables BTF.
 - `containers.bootc=1` label on the OCI image
 - `bootc container lint` gates every build
 
-## GNOME Build Meta junction
+## Dakota junction and cache alignment
 
-The GNOME and Bluefin artifact caches are pull-only inputs in `project.conf`.
-The FSDK junction mirrors Dakota's `x86_64_v3` boolean conditional and
-component overrides, and a pinned `gnome-build-meta.bst` junction provides the
-SDK elements those overrides reference. This makes artifact keys match the
-published GNOME cache without installing GNOME Shell or GNOME OS in the image.
-The junction carries only GNOME Build Meta's SDK elements, not a desktop
-session.
+`elements/dakota.bst` pins Dakota commit
+`96f2055dbfc6a1081aa35789291348755b2b84ce`, the newest `build.yml` push on
+`testing` with a successful run. `include/versions.yml` holds the commit and
+its SHA-256; `elements/dakota.bst` builds the tarball URL from them.
+Move both pins together when updating the junction.
+Dakota's elements keep the keys from that build and download from
+`cache.projectbluefin.io` and `gbm.gnome.org`. Elements added in Muramasa build
+locally.
+
+The junction passes only `arch` and the same `x86_64_v3` conditional our other
+junctions use. It has no overrides. `gaming` stays false, so Dakota's kernel
+and gaming stacks stay out of the image. `secure_boot_signing` stays out so
+the final signing step cannot re-key cached Dakota elements.
+
+`gnome-build-meta.bst` sets `recc: passthrough`, as Dakota does. At GBM 51.2
+we mirror Dakota's patch queue exactly: `0003-initramfs-boot-modules.patch`
+and `0006-drop-sushi.patch`. The old RECC patch is obsolete with
+`recc: passthrough`, and the systemd clock patch is gone because 51.2 already
+sets `-Dtime-epoch` upstream. Matching the ref, options and patch queue is
+what lets junction elements come from the GNOME and Bluefin caches.
+
+### Mappings into `dakota.bst`
+
+No GNOME nested junction is mapped to Dakota today. Both plugin junctions were
+tried with matching pins, but BuildStream then loaded
+`buildstream-plugins-community` in multiple contexts and rejected the graph.
+Allowing that needs a `junctions.duplicates` declaration covering every
+instance; the cache saving is not worth that coupling yet. The plugin junctions
+stay overridden to our local copies, as they were before the Dakota mapping.
+`gaming/gamescope.bst` now takes `xorg-lib-xres.bst`, `xorg-lib-xmu.bst` and
+`luajit.bst` from Dakota's `gaming/` directory at the green commit instead of
+maintaining local copies.
+
+### Refusals
+
+- `freedesktop-sdk.bst`: both pin `freedesktop-sdk-26.08.6`; our component
+  overrides still differ from Dakota's, so those elements keep local keys.
+- `gnome-build-meta.bst`: aligned with Dakota's green `51.2` ref and its exact
+  patch queue (`0003` and `0006`). Our former systemd clock patch is gone:
+  GBM 51.2 already sets `-Dtime-epoch` itself.
+- `gaming/steam-libs-i686-compose.bst`: the file matches Dakota, but only the
+  local `gaming/steam-libs-i686.bst` depends on it. A junction override cannot
+  redirect a local element.
+- `gaming/gtk2-i686.bst` and `gaming/steam-libs-i686-compat.bst`: the pinned
+  payloads match, but our install commands add `set -eu`, which changes the
+  cache key.
+- `gaming/steam-libs-i686.bst`: Dakota adds `runtime-depends` and an overlap
+  whitelist.
+- `gaming/gamescope.bst`: Dakota uses the OpenGamingCollective fork and a
+  different ref; ours builds Valve's pinned source.
+- `core/sandbox-tools.bst`: Dakota stages bash and gcc-libs; ours stages the
+  stripper toolchain.
+- Basename matches such as `tailscale.bst`, `brew.bst`, `zig.bst`,
+  `os-release.bst` and `nvidia-drivers.bst` carry different sources or service
+  assumptions. None is aliased.
 
 ## Runtime users and units
 

@@ -12,9 +12,8 @@ sources:
   exclude:
   - '*dev*'
   ref: '%{fsdk-ref}'
-- kind: patch_queue
-  path: patches/freedesktop-sdk
-# Dakota's separate queue; required for its ghostscript/ffmpeg artifact keys.
+# Dakota's separate queue; required for its ffmpeg artifact key. Ghostscript's
+# bundled-zlib fix is upstream since FSDK 26.08.6.
 - kind: patch_queue
   path: patches/freedesktop-sdk-dakota
 

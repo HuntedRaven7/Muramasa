@@ -4,6 +4,8 @@ description: |
   The tarball SHA-256 is pinned in include/versions.yml; the bundled unit is
   patched to the image's /usr/bin layout and enabled by a systemd preset.
 
+variables:
+  strip-binaries: ""
 sources:
 - kind: tar
   (?):
@@ -37,5 +39,3 @@ config:
     cat > "%{install-root}%{indep-libdir}/systemd/system-preset/80-tailscale.preset" <<'PRESET'
     enable tailscaled.service
     PRESET
-  - |
-    %{install-extra}

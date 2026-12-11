@@ -6,14 +6,19 @@
 # `scripts/check-pins.py` before any source is fetched.
 variables:
   # --- Toolchain ------------------------------------------------------------
-  fsdk-ref: "freedesktop-sdk-26.08.4-0-g114ae909ec9881958bd507c8b4414aa33f758d2b"
-  bst-sbom-ref: "0706fec3bedf6f73bd9d2fed32c2aed585feef8d"
+  fsdk-ref: "freedesktop-sdk-26.08.6-0-gc5c56bafc5ffd18a979e91622533d0b6bc1b9406"
+  bst-sbom-ref: "50aeb6ada4f958a7463c32cbfdc4f2226087b9f0"
   buildstream-plugins-ref: "2.8.0-0-g2681232038711d5c3d4ef1ecc962321c33ec72c1"
   buildstream-plugins-community-ref: "6101ba093ed9a3c27f9faeefbcf08742b4c1e248e08c401df938bbeacbea0744"
 
+  # --- Dakota junction ------------------------------------------------------
+  # Tarball of the newest build.yml push on testing with a successful run.
+  dakota-ref: "96f2055dbfc6a1081aa35789291348755b2b84ce"
+  dakota-tarball-sha256: "bb243f35fc52f4f6268d6b5db89f60e9cb2cc5daa50f18a2df31205037011ac3"
+
   # --- Compositor and shell -------------------------------------------------
   # Umbriel: no release/tag exists; pinned to a reviewed main commit (2026-12-06).
-  umbriel-ref: "b8c5bfd4a9a19a3689c7689d8bce0c45736ec7b2"
+  umbriel-ref: "391da163701401aecde16d0af65610069dd90aa4"
   # Quickshell v0.3.2: annotated tag object -> dereferenced commit.
   quickshell-version: "v0.3.2"
   quickshell-tag-ref: "8e2bb761d3e994fc04359c55dec269b747654b6a"
@@ -22,8 +27,11 @@ variables:
   # --- Desktop tooling ------------------------------------------------------
   # Most WC tools come from FSDK (pinned by fsdk-ref above). Only applications
   # that FSDK does not carry are pinned here.
-  kitty-ref: "6946bd317e41dd7c43517425f74f09da6aa86350"
-  nautilus-ref: "cdce9fcaacfc4240bd0f9b302bef6f48046aec13"
+  # Upstream release bundle; both assets pinned from the release API digests.
+  kitty-version: "0.51.1"
+  kitty-amd64-sha256: "d309be978f017dbdcccae175d281092fefe7c8bc64478fa620581604ab0b53c0"
+  kitty-arm64-sha256: "9c3e8e38a5068c511e3a94e065cbd2c5af4922d76d2d205d5084018e8572648d"
+  nautilus-ref: "e0847d486a5f055de8570fedba3bc734c848d605"
   # FSDK 26.08 does not carry these WC tools; build them from pinned sources.
   rofi-ref: "9b0363ca542ff0d63e46093eb33bfd0053933b96"
   wl-clipboard-ref: "5ec4f89937614abe70f49f93c79b0d97716487fd"
@@ -34,18 +42,18 @@ variables:
   grim-ref: "47e2658619c6b5a790732c5876fb84e8273f08a9"
   slurp-ref: "a3998d3ec79fbd85b81911f43010466b032ed0d9"
   xdg-desktop-portal-wlr-ref: "8388b8a6214470462146840e92909aff5983eeac"
-  gtk4-ref: "e963b237dbea5e485fdf2b2594a17b574dac5f83"
-  libadwaita-ref: "39fff6661b28cce7b332ad5692b4efb21967d50d"
+  gtk4-ref: "7ad7f60305595aebefce146d2086557213fac1cc"
+  libadwaita-ref: "b2d8f13b4a038536280ab67e6592fb4ba482a0ef"
   # Nautilus dependency closure absent from FSDK 26.08.
-  glycin-ref: "e2ea3b32a8dcadfe25795971c34d164804e6f998"
-  gnome-autoar-ref: "ed5ac29babba0dec00d9de3e826bb48706bcbd76"
-  gnome-desktop-ref: "608f2ace84c2668b174d9993d370959fa0a1ab21"
+  glycin-ref: "62c5096eaac2c92dab84c2eb896936d8da3dd9c1"
+  gnome-autoar-ref: "100b05bd874708aefffc7cc246846ede6946067e"
+  gnome-desktop-ref: "6a16e56d21f43ef3b996c6c59745805f24612dbe"
   libgxdp-ref: "744da20986d9eb766ca494d1729d4d64f8913e46"
   libportal-ref: "dbeb2ba5bdb0ef369980a29070be5d9ccb71eaaa"
-  tinysparql-ref: "1fd41022c9816e85d68b2ecccfb225a5b17781df"
-  blueprint-compiler-ref: "f7198c52f7238d6afd7bb7db6b3c370d07e06756"
+  tinysparql-ref: "b3ee5901fd8cbd36ca30d357ae39b78e03e10aa9"
+  blueprint-compiler-ref: "ddf3710f0676ffa1971d0f6ace5aed7a9b2181dd"
   # Vendored Zig dependency for Ly (build sandbox has no network).
-  zig-clap-ref: "05faf3905e8548f5cc269a8836e154065e70128d"
+  zig-clap-ref: "d7b9b5727f2ad156144a889141b14bbfc45de687"
 
   # --- Compositor and shell dependencies absent from FSDK ------------------
   wlroots-ref: "d783533489e1f75d6886c2ab5c5960090ef268f8"
@@ -53,13 +61,24 @@ variables:
   nlohmann-json-version: "3.11.3"
   nlohmann-json-ref: "9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03"
   qt6-version: "6.11.3"
-  qt6-base-ref: "138f955f0b5e50e4a6c2ee1e78a2279db52ae9e3"
-  qt6-declarative-ref: "95e4ceccb77c82411f8a048eda4360e5967f4e60"
-  qt6-svg-ref: "f5d99721911e4a1989965a087813cf1277519bc6"
-  qt6-wayland-ref: "b4295e92018e1ad042c3715b8743c2ef8f643d79"
+  qt6-repo-version: "6113"
+  qt6-amd64-build: "202610220312"
+  qt6-arm64-build: "202610231039"
+  # SHA-256 was computed locally from the upstream .7z files; Qt publishes
+  # SHA-1 sidecars, which were checked for every pinned archive.
+  qt6-amd64-base-sha256: "ce282da4d8a83dc216ed96b715202872d655177189c16205dc5fab09b41a9f09"
+  qt6-amd64-declarative-sha256: "424a4012edd475e21c108df6e297ab034cb786ec91f5fe451d20e3a5540e486d"
+  qt6-amd64-svg-sha256: "7b71eea32674d6ac8e9b5b1d3819f510c6081619ca440b6cac86fd970942cf7a"
+  qt6-amd64-wayland-sha256: "510a61a415699e83a9d0431c7e3d4621e50776c7f57aefbe0f9a841132e2dd99"
+  qt6-amd64-icu-sha256: "16f1e8f409bd9f0b248e36d10deab498d0c1b33d25e0a515a076b1f6b5a1ab28"
+  qt6-arm64-base-sha256: "cea095aa0bfe6e60032573874db89a55eaddfcb641b2e5226e9605f5f241d5b9"
+  qt6-arm64-declarative-sha256: "b02f11a68ce3c734f8a5cadad021d7abbd8109bdac3572d667bbe85edebe2146"
+  qt6-arm64-svg-sha256: "a1b87a1fc72f6c12db9adcf97568a232df5444e2fb42854bcce3dcca2e77fa01"
+  qt6-arm64-wayland-sha256: "7289c5495820ec4a50ee6c698209cd2adf2b56b1ac49bd6b2fd6faddcbab9472"
+  qt6-arm64-icu-sha256: "fb5cf7ec5497dc437e5f6c395a90601ebe09ee8f5fb7add0d04c4d3b7a319099"
 
   # --- Display manager -----------------------------------------------------
-  ly-ref: "747955ce3b654039c2aab9c2dbc089c26b07953c"
+  ly-ref: "0f02bfcdd587361cfe21ea1d3912abecbe749e17"
   zig-version: "0.17.0"
   zig-amd64-sha256: "1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026"
   zig-arm64-sha256: "9e8d11661d4ae3bd57702a3832781e23ad151dde5798e16a5ccd503f65234ff8"
@@ -73,13 +92,17 @@ variables:
   nvidia-run-sha256: "3e3f6dddc2ee767a08185300af7be3cb286ece76698d2dde3524599782d07ffe"
 
   # --- SELinux -------------------------------------------------------------
-  selinux-tools-ref: "f0736c7ed19f4cfe31bcd17b356da9244974ca9d"
-  refpolicy-ref: "c89bd1537a63c4a332945897fa34bed81f2921a3"
+  selinux-tools-ref: "22fac401a46b11cdb518265b5ee5c29a18cdb247"
+  refpolicy-ref: "c39e3ae626f06585b390aa0ba546583cec38df81"
 
   # --- Gaming ---------------------------------------------------------------
   ogc-localversion: "-ogc1"
-  ogc-kernel-ref: "v7.3.3-ogc1-0-ga66e9e735fa99a7844fe18b0af0651737589f61a"
-  gamescope-ref: "3738994fd253a1c775821625a2c20beb4f879f16"
+  ogc-kernel-ref: "v7.3.6-ogc5-0-g6795258ab2917fa00c0d8971fc3e39dbaf866ef5"
+  gamescope-ref: "4c506b04cd1752271b0cd9ad53e959d7136e51f9"
+  gamescope-glm-ref: "0af55ccecd98d4e5a8d1fad7de25ba429d60e863"
+  gamescope-stb-ref: "5736b15f7ea0ffb08dd38af21067c314d6a3aae9"
+  gamescope-vkroots-ref: "20733b938267dcac60f6ac105dbb757f9cc8df9c"
+  gamescope-libliftoff-ref: "8b08dc1c14fd019cc90ddabe34ad16596b0691f4"
 
   # --- Native Steam --------------------------------------------------------
   # Valve's versioned launcher .deb in the apt pool (not the churning CDN URL).
@@ -97,7 +120,7 @@ variables:
   voxtype-arm64-sha256: "43f54ff446d3ab8b785ec61008d97bf712ed9ff5352225af91e5c4e143c64f14"
 
   # --- Homebrew / Docker ----------------------------------------------------
-  brew-ref: "550a03e3d5f600282c8b4c73060bb830c91c1f74"
+  brew-ref: "15d3e6968ee007cfda0ea4704f5f97198a0ff804"
   brew-tarball-amd64-sha256: "130848582eed433e85af6fa8c829ddec12ddaa6b18bc037a610b4b8da3c97458"
   brew-tarball-arm64-sha256: "aff477fa0ccbbb467946ed12e1ec6cd7726281e555daa152ef64af8f3106a5e6"
 

@@ -38,6 +38,11 @@ REQUIRED_BINARIES = [
 REQUIRED_FILES = [
     "/usr/lib/systemd/system/tailscaled.service",
     "/usr/lib/systemd/system-preset/80-tailscale.preset",
+    "/usr/lib/libQt6Core.so.6",
+    "/usr/lib/libQt6Qml.so.6",
+    "/usr/lib/libQt6Svg.so.6",
+    "/usr/lib/libicuuc.so.73",
+    "/usr/lib/cmake/Qt6WaylandClientFeaturesPrivate/Qt6WaylandClientFeaturesPrivateConfig.cmake",
 ]
 
 FORBIDDEN_PACKAGES = [

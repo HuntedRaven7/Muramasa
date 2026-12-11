@@ -89,6 +89,7 @@ config:
     # Make steam-runtime/run.sh see the host 32-bit library path. Without this,
     # the bundled scout runtime can load an older libxcb.so.1 before our
     # matching libxcb-shm.so.0 and fail with undefined symbols.
+    mkdir -p "%{install-root}/etc/ld.so.conf.d"
     cat > "%{install-root}/etc/ld.so.conf.d/00-i386-linux-gnu.conf" <<'EOF'
     /usr/lib/i386-linux-gnu/GL/default/lib
     /usr/lib/i386-linux-gnu

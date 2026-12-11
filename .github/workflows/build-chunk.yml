@@ -1,0 +1,160 @@
+name: build chunk
+
+on:
+  workflow_call:
+    inputs:
+      slice:
+        description: "core or chunk-N from chunk-plan.py"
+        required: true
+        type: string
+      cache-schema:
+        description: "cache schema from build.yml"
+        required: true
+        type: string
+permissions: {}
+jobs:
+  slice:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor:
+          - name: base
+            nvidia: false
+            suffix: ""
+          - name: nvidia
+            nvidia: true
+            suffix: "-nvidia"
+    env:
+      PODMAN: "sudo podman"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Normalize registry owner
+        run: echo "IMAGE_OWNER=${OWNER,,}" >> "$GITHUB_ENV"
+        env:
+          OWNER: ${{ github.repository_owner }}
+
+      - uses: projectbluefin/actions/bootc-build/setup-runner@9eccc77361d4e1bdc8c412dd3b6573d8680d2246 # v1
+        with:
+          storage-backend: btrfs
+          native-overlay: "true"
+          install-tools: '["just", "cosign", "oras"]'
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2
+        with:
+          tool: just
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: chunk-plan
+          path: chunk-plan
+
+      - name: Restore BuildStream sources cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/buildstream/sources
+          key: bst-sources-${{ runner.os }}-${{ matrix.flavor.name }}-${{ hashFiles('project.conf', 'include/**/*.yml', 'elements/**/*.bst', 'patches/**/*') }}
+          restore-keys: |
+            bst-sources-${{ runner.os }}-${{ matrix.flavor.name }}-
+
+      - name: Cache keys
+        run: |
+          echo "BST_CACHE_KEY=bst-${{ runner.os }}-${{ matrix.flavor.name }}-${{ inputs.slice }}-${{ inputs.cache-schema }}-${{ hashFiles('project.conf', 'include/versions.yml', 'elements/freedesktop-sdk.bst') }}" >> "$GITHUB_ENV"
+          echo "BST_CACHE_LATEST_KEY=bst-${{ runner.os }}-${{ matrix.flavor.name }}-${{ inputs.slice }}-partial" >> "$GITHUB_ENV"
+          echo "BST_CACHE_FALLBACK_KEY=bst-${{ runner.os }}-${{ matrix.flavor.name }}-${{ inputs.slice }}-partial-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_ENV"
+          echo "BST_CACHE_REF=ghcr.io/${{ env.IMAGE_OWNER }}/muramasa-cache" >> "$GITHUB_ENV"
+          echo "BST_CACHE_SLICE=${{ inputs.slice }}" >> "$GITHUB_ENV"
+
+      - name: Check exact slice cache
+        id: slice-cache
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if oras manifest fetch "${BST_CACHE_REF}:${BST_CACHE_KEY}" --descriptor >/dev/null 2>&1; then
+            echo "hit=true" >> "$GITHUB_OUTPUT"
+            echo "Exact slice cache exists; skipping build"
+          else
+            echo "hit=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore core cache
+        if: inputs.slice != 'core' && steps.slice-cache.outputs.hit != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          # Only the core restore feeds the delta manifest. Objects restored
+          # for this slice must stay in its own archive.
+          BST_CACHE_KEY="bst-${{ runner.os }}-${{ matrix.flavor.name }}-core-${{ inputs.cache-schema }}-${{ hashFiles('project.conf', 'include/versions.yml', 'elements/freedesktop-sdk.bst') }}" \
+          BST_CACHE_LATEST_KEY="bst-${{ runner.os }}-${{ matrix.flavor.name }}-core-partial" \
+          BST_CACHE_FALLBACK_KEY="bst-${{ runner.os }}-${{ matrix.flavor.name }}-core-partial-${{ github.run_id }}-${{ github.run_attempt }}" \
+          BST_CACHE_SLICE=core \
+          BST_CACHE_DELTA_FROM="${GITHUB_WORKSPACE}/slice-objects.txt" \
+            scripts/bst-cache-oci.sh pull-slice
+
+      - name: Restore slice cache
+        if: steps.slice-cache.outputs.hit != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: scripts/bst-cache-oci.sh pull-slice
+
+      - name: Build slice
+        if: steps.slice-cache.outputs.hit != 'true'
+        id: build-slice
+        env:
+          SLICE: ${{ inputs.slice }}
+          NVIDIA: ${{ matrix.flavor.nvidia }}
+          FLAVOR: ${{ matrix.flavor.name }}
+        run: |
+          set -euo pipefail
+          mapfile -t elements < <(python3 scripts/chunk-plan.py elements "chunk-plan/chunk-plan-${FLAVOR}.json" "$SLICE")
+          args=()
+          if [ "$NVIDIA" = "true" ]; then
+            args=(-o nvidia true)
+          fi
+          if [ "${#elements[@]}" -eq 0 ]; then
+            echo "No elements owned by ${SLICE}; nothing to build"
+            exit 0
+          fi
+          set +e
+          # Two FSDK junction copies fetch the same source cache path; parallel fetches collide.
+          timeout --signal=TERM --kill-after=60 270m \
+            just bst --on-error quit --fetchers 1 --builders 4 --max-jobs 4 "${args[@]}" build "${elements[@]}"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 124 ]; then
+            echo "timeout=true" >> "$GITHUB_OUTPUT"
+            echo "Soft budget reached; publishing a partial slice cache"
+            exit 0
+          fi
+          [ "$rc" -eq 0 ] || exit "$rc"
+
+      - name: Save slice cache
+        if: always() && steps.slice-cache.outputs.hit != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          # A timed-out job can leave the bst2 container writing to the cache.
+          sudo podman ps -aq | xargs -r sudo podman rm -f >/dev/null 2>&1 || true
+          sleep 2
+          complete=false
+          if [ "${{ steps.build-slice.outcome }}" = "success" ] && \
+             [ "${{ steps.build-slice.outputs.timeout }}" != "true" ]; then
+            complete=true
+          fi
+          BST_CACHE_DELTA_FROM="${GITHUB_WORKSPACE}/slice-objects.txt" \
+          BST_SLICE_COMPLETE="$complete" scripts/bst-cache-oci.sh push-slice

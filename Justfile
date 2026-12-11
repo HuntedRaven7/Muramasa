@@ -4,7 +4,8 @@
 podman := env("PODMAN", "podman")
 image_name := env("BUILD_IMAGE_NAME", "muramasa")
 image_tag := env("BUILD_IMAGE_TAG", "latest")
-bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2:64eb0b4930d57a92710822898fb73af6cc1ae35d")
+# Digest of the bst2 image with BuildStream 2.8, used by Dakota's GNOME 51.2 junction.
+bst2_image := env("BST2_IMAGE", "registry.gitlab.com/freedesktop-sdk/infrastructure/freedesktop-sdk-docker-images/bst2@sha256:ca6001c4fb10ddab1a6d48d50f781e09bcf9525321338ab2935962dd4f5196cc")
 registry := env("IMAGE_REGISTRY", "ghcr.io/huntedraven7")
 repo_owner := env("REPO_OWNER", "HuntedRaven7")
 nvidia := env("BUILD_NVIDIA", "false")
@@ -18,7 +19,7 @@ bst *ARGS:
       -v "{{justfile_directory()}}:/src:rw" \
       -v "${HOME}/.cache/buildstream:/root/.cache/buildstream:rw" \
       -w /src "{{bst2_image}}" \
-      bash -c 'git config --global --add safe.directory "*" && bst --colors "$@"' -- --no-interactive {{ARGS}}
+      bash -c 'git config --global --add safe.directory "*" && bst --config /src/buildstream-ci.conf --colors "$@"' -- --no-interactive {{ARGS}}
 
 # Flavor-aware shortcut: `just flavor-build nvidia` builds -o nvidia true.
 flavor-build flavor="base":
@@ -43,7 +44,7 @@ bootstrap-cache tag="bst-Linux-base-partial":
 
 # Show how many elements of a target are already in the local cache.
 cache-status target="oci/muramasa.bst":
-    just bst show --deps all --format '%{name}||%{state}' "{{target}}" \
+    just bst show --deps all --format '%{name}::%{state}' "{{target}}" \
       | python3 scripts/bst-local-cache.py states
 
 cache-push:
@@ -54,13 +55,25 @@ bst-lint *ARGS:
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/bst-lint.py {{ARGS}}
 
 unit-tests:
-    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_scripts.py' -v
+    #!/usr/bin/env bash
+    set -euo pipefail
+    modules=()
+    for name in test_scripts test_docs_contract test_cache_trust test_local_sources test_tool_pins test_estimate_build test_alignment_check test_cache_config test_update_dakota; do
+      if [[ -f "tests/${name}.py" ]]; then
+        modules+=("tests.${name}")
+      fi
+    done
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "${modules[@]}" -v
 
 check-workflows:
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/check_workflows.py
 
+# Refuse stray files under BuildStream local source directories.
+check-local-sources:
+    PYTHONDONTWRITEBYTECODE=1 python3 scripts/check-local-sources.py
+
 # Validate the element graph without building.
-validate: bst-lint check-workflows unit-tests
+validate: bst-lint check-workflows unit-tests check-local-sources
     just check-pins
     just bst show oci/muramasa.bst
 
@@ -107,7 +120,7 @@ lint:
     {{podman}} run --rm --privileged "{{image_name}}:{{image_tag}}" bootc container lint
 
 # Static checks that do not require the built image.
-test: check-pins bst-lint check-workflows unit-tests
+test: check-pins bst-lint check-workflows unit-tests check-local-sources
     PYTHONDONTWRITEBYTECODE=1 python3 tests/ujust_metadata_lint.py files/agent/ujust.just
     PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q scripts tests
     PYTHONDONTWRITEBYTECODE=1 python3 tests/test_release_workflows.py

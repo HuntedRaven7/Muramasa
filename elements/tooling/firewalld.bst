@@ -5,6 +5,8 @@ description: |
 
 build-depends:
 - core/sandbox-tools.bst
+- freedesktop-sdk.bst:components/glib.bst
+- freedesktop-sdk.bst:components/perl-xml-parser.bst
 - freedesktop-sdk.bst:public-stacks/buildsystem-autotools.bst
 - freedesktop-sdk.bst:components/autoconf.bst
 - freedesktop-sdk.bst:components/automake.bst
@@ -31,7 +33,8 @@ config:
       --sysconfdir="%{sysconfdir}" \
       --libdir="%{libdir}" \
       --enable-nftables \
-      --without-dbus-python
+      --without-dbus-python \
+      --disable-docs
   install-commands:
   - |
     set -eu

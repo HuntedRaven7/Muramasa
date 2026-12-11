@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
 import re
 import shutil
@@ -20,7 +21,8 @@ VERSIONS = REPO / "include" / "versions.yml"
 PY = sys.executable
 
 
-def run(script: Path, *args: str, cwd: Path | None = None, env: dict[str, str] | None = None):
+def run(script: Path, *args: str, cwd: Path | None = None, env: dict[str, str] | None = None,
+        input_text: str | None = None):
     child_env = os.environ.copy()
     child_env["PYTHONDONTWRITEBYTECODE"] = "1"
     if env:
@@ -31,7 +33,7 @@ def run(script: Path, *args: str, cwd: Path | None = None, env: dict[str, str] |
         env=child_env,
         capture_output=True,
         text=True,
-        check=False,
+        input=input_text,
     )
 
 
@@ -184,8 +186,8 @@ class CheckPinsTests(unittest.TestCase):
         )
 
     def test_descriptive_ref_without_a_commit_fails(self) -> None:
-        self.replace_versions(r'^  kitty-ref:.*$', '  kitty-ref: "main"')
-        self.assert_fails(self.check(), "kitty-ref is not a pinned commit: 'main'")
+        self.replace_versions(r'^  rofi-ref:.*$', '  rofi-ref: "main"')
+        self.assert_fails(self.check(), "rofi-ref is not a pinned commit: 'main'")
 
     def test_malformed_checksum_fails(self) -> None:
         self.replace_versions(r'^  intltool-sha256:.*$', '  intltool-sha256: "abc"')
@@ -334,6 +336,175 @@ class CacheHelperTests(unittest.TestCase):
         urlopen.assert_not_called()
         self.runner.assert_not_called()
 
+    def test_named_slices_record_verified_delta_members(self) -> None:
+        delta = self.cache / "slice-objects.txt"
+        self.runner.side_effect = [
+            mock.Mock(stdout="buildstream/cas/object-a\n"),
+            mock.Mock(),
+            mock.Mock(stdout="buildstream/cas/object-b\n"),
+            mock.Mock(),
+        ]
+        responses = mock.patch.object(
+            self.module.urllib.request,
+            "urlopen",
+            side_effect=lambda _request: FakeResponse(200, self.payload),
+        )
+        with responses.start():
+            rc = self.module.cmd_bootstrap_many(["core-tag", "chunk-0-tag"], delta)
+        self.assertEqual(rc, 0)
+        self.assertEqual(
+            delta.read_text(encoding="utf-8"),
+            "buildstream/cas/object-a\nbuildstream/cas/object-b\n",
+        )
+        marker = self.cache / ".cas-bootstrap" / "chunk-0-tag"
+        self.assertEqual(marker.read_text(encoding="utf-8"), f"sha256:{self.digest}\n")
+
+
+class ChunkPlanTests(unittest.TestCase):
+    script = SCRIPTS / "chunk-plan.py"
+    rows = [
+        "cached.bst::cached::[]",
+        "shared.bst::buildable::[]",
+        "a.bst::buildable::['shared.bst']",
+        "b.bst::buildable::shared.bst",
+        "leaf-a.bst::waiting::['a.bst']",
+        "leaf-b.bst::waiting::['b.bst']",
+        "solo-0.bst::buildable::[]",
+        "solo-1.bst::buildable::[]",
+        "solo-2.bst::buildable::[]",
+    ]
+
+    def plan(self, rows: list[str] | None = None, times: dict[str, int] | None = None):
+        out = Path(tempfile.mkdtemp(prefix="chunk-plan-test-")) / "plan.json"
+        self.addCleanup(shutil.rmtree, out.parent)
+        args = ["plan", "--output", str(out)]
+        if times is not None:
+            times_path = out.parent / "times.json"
+            times_path.write_text(json.dumps({"seconds": times}), encoding="utf-8")
+            args.extend(["--times", str(times_path)])
+        result = run(self.script, *args, input_text="\n".join(rows or self.rows))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(out.read_text(encoding="utf-8")), out
+
+    def test_ignores_buildstream_progress_lines(self) -> None:
+        rows = ["\x1b[34m\x1b[1mgnome-build-meta.bst\x1b[0m", *self.rows]
+        plan, _out = self.plan(rows)
+        self.assertIn("shared.bst", plan["slices"]["core"])
+        owners = [name for elements in plan["slices"].values() for name in elements]
+        self.assertEqual(len(owners), 8)
+
+    def test_empty_show_output_fails(self) -> None:
+        out = Path(tempfile.mkdtemp(prefix="chunk-plan-test-")) / "plan.json"
+        self.addCleanup(shutil.rmtree, out.parent)
+        result = run(
+            self.script,
+            "plan",
+            "--output",
+            str(out),
+            input_text="\x1b[34mgnome-build-meta.bst\x1b[0m\n",
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no show rows found", result.stderr)
+
+    def test_shared_dependency_lands_in_core(self) -> None:
+        plan, _out = self.plan()
+        self.assertIn("shared.bst", plan["slices"]["core"])
+        for name, elements in plan["slices"].items():
+            if name != "core":
+                self.assertNotIn("shared.bst", elements)
+
+    def test_cross_slice_dependency_lands_in_core(self) -> None:
+        rows = [
+            "a.bst::buildable::['b.bst']",
+            "b.bst::buildable::[]",
+            "c.bst::buildable::[]",
+        ]
+        plan, _out = self.plan(rows)
+        self.assertIn("b.bst", plan["slices"]["core"])
+        self.assertNotIn("b.bst", plan["slices"]["chunk-1"])
+
+    def test_each_unsatisfied_element_has_one_owner(self) -> None:
+        plan, _out = self.plan()
+        owners = [name for elements in plan["slices"].values() for name in elements]
+        expected = {row.split("::")[0] for row in self.rows if "::cached::" not in row}
+        self.assertEqual(len(owners), len(set(owners)))
+        self.assertEqual(set(owners), expected)
+
+    def test_slice_names_are_stable(self) -> None:
+        first, path = self.plan()
+        result = run(self.script, "slices", str(path))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["core", *(f"chunk-{index}" for index in range(8))],
+        )
+        reordered = [
+            "\x1b[32m" + row if row.startswith("b.bst") else row
+            for row in reversed(self.rows)
+        ]
+        second, _out = self.plan(reordered)
+        self.assertEqual(second, first)
+
+    def test_elements_subcommand_uses_manifest(self) -> None:
+        _plan, path = self.plan()
+        result = run(self.script, "elements", str(path), "core")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["a.bst", "b.bst", "shared.bst"])
+
+
+    def test_recorded_times_spread_heavy_elements(self) -> None:
+        rows = [f"heavy-{index}.bst::buildable::[]" for index in range(3)]
+        rows += [f"light-{index}.bst::buildable::[]" for index in range(8)]
+        times = {f"heavy-{index}.bst": 1800 - index * 100 for index in range(3)}
+        plan, _out = self.plan(rows, times)
+        owners = {
+            name: slice_id
+            for slice_id, elements in plan["slices"].items()
+            for name in elements
+        }
+        self.assertEqual(len({owners[name] for name in times}), len(times))
+        self.assertNotIn("core", {owners[name] for name in times})
+
+    def test_weighted_plan_keeps_cross_slice_dependency_in_core(self) -> None:
+        rows = [
+            "a.bst::buildable::['b.bst']",
+            "b.bst::buildable::[]",
+            "c.bst::buildable::[]",
+        ]
+        plan, _out = self.plan(rows, {"a.bst": 100, "b.bst": 50})
+        self.assertIn("b.bst", plan["slices"]["core"])
+        self.assertNotIn("b.bst", plan["slices"]["chunk-1"])
+
+    def test_timeout_check_accepts_current_workflows(self) -> None:
+        result = run(
+            self.script, "check-timeouts",
+            str(REPO / ".github/workflows/build.yml"),
+            str(REPO / ".github/workflows/build-chunk.yml"),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_timeout_check_rejects_short_hard_timeout(self) -> None:
+        path = Path(tempfile.mkdtemp(prefix="chunk-timeout-test-")) / "chunk.yml"
+        self.addCleanup(shutil.rmtree, path.parent)
+        path.write_text(
+            "jobs:\n  slice:\n    timeout-minutes: 300\n"
+            "    steps:\n      - run: timeout --signal=TERM --kill-after=60 270m bst build x.bst\n",
+            encoding="utf-8",
+        )
+        result = run(self.script, "check-timeouts", str(path))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("hard timeout 300m", result.stderr)
+
+    def test_slice_workflow_skips_build_on_cache_hit(self) -> None:
+        text = (REPO / ".github/workflows/build-chunk.yml").read_text(encoding="utf-8")
+        self.assertIn("id: slice-cache", text)
+        self.assertRegex(
+            text, r"- name: Build slice\n\s+if: steps\.slice-cache\.outputs\.hit != 'true'"
+        )
+        self.assertRegex(
+            text,
+            r"- name: Save slice cache\n\s+if: always\(\) && steps\.slice-cache\.outputs\.hit != 'true'",
+        )
 
 class WorkflowCheckerTests(unittest.TestCase):
 
@@ -438,6 +609,18 @@ class WorkflowCheckerTests(unittest.TestCase):
         self.assert_errors(
             self.check(),
             "secret 'BRAND_NEW_SECRET' is used by a workflow but not declared in the repository docs",
+        )
+
+    def test_unrelated_pull_request_job_is_rejected(self) -> None:
+        path = self.root / ".github/workflows/build.yml"
+        path.write_text(
+            path.read_text(encoding="utf-8")
+            + "\n  surprise:\n    runs-on: ubuntu-26.04\n    steps: []\n",
+            encoding="utf-8",
+        )
+        self.assert_errors(
+            self.check(),
+            "pull-request workflow job 'surprise' is not required by testing.json",
         )
 
 
