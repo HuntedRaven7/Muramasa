@@ -13,7 +13,7 @@ jobs:
     permissions:
       packages: write
     steps:
-      - uses: projectbluefin/actions/bootc-build/ghcr-cleanup@4afe8cee0732b44a6dbde7cb8effecf1f09387d4 # v1
+      - uses: projectbluefin/actions/bootc-build/ghcr-cleanup@f78f646a43c2002a25353a9b751945464dde6a64 # v1
         with:
           packages: muramasa-cache
           github-token: ${{ secrets.GITHUB_TOKEN }}
